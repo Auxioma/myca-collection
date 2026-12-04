@@ -7,6 +7,7 @@
             <module name="Magento_SalesRule"/>
             <module name="Magento_Customer"/>
             <module name="Myca_Core"/>
+            <module name="Magento_GraphQl"/>
             <module name="Myca_Partner"/>
             <module name="Myca_Rma"/>
         </sequence>

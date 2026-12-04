@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Myca\Rma\ViewModel;
 
-use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
+use Myca\Core\Model\CurrentCustomer;
 use Myca\Partner\Model\CurrentPartner;
 use Myca\Rma\Controller\Voir\Index as CustomerRmaPage;
 use Myca\Rma\Model\OrderEligibility;
@@ -39,7 +39,7 @@ class Returns implements ArgumentInterface
         private readonly ReturnPolicy $policy,
         private readonly OrderEligibility $eligibility,
         private readonly RequesterAccess $access,
-        private readonly CustomerSession $customerSession,
+        private readonly CurrentCustomer $currentCustomer,
         private readonly CurrentPartner $currentPartner,
         private readonly OrderRepositoryInterface $orderRepository,
         private readonly RequestInterface $request,
@@ -49,17 +49,18 @@ class Returns implements ArgumentInterface
 
     public function isCustomerLoggedIn(): bool
     {
-        return (bool) $this->customerSession->isLoggedIn();
+        return $this->currentCustomer->isLoggedIn();
     }
 
     /**
-     * Demandes du client connecté : uniquement celles de ses achats MYCA en ligne.
+     * Demandes du client connecté (ou du client donné, ex. client du jeton GraphQL) : uniquement celles de ses
+     * achats MYCA en ligne.
      *
      * @return Rma[]
      */
-    public function getCustomerRmas(): array
+    public function getCustomerRmas(?int $customerId = null): array
     {
-        $customerId = (int) $this->customerSession->getCustomerId();
+        $customerId = (int) ($customerId ?? $this->currentCustomer->getId());
         if ($customerId <= 0) {
             return [];
         }
@@ -79,9 +80,9 @@ class Returns implements ArgumentInterface
     /**
      * @return Rma[]
      */
-    public function getPartnerRmas(): array
+    public function getPartnerRmas(?int $partnerId = null): array
     {
-        $partnerId = $this->currentPartner->getActiveId();
+        $partnerId ??= $this->currentPartner->getActiveId();
         if ($partnerId === null) {
             return [];
         }

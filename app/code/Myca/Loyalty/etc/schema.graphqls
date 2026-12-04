@@ -1,0 +1,76 @@
+# M36 — programme fidélité pour le front Next.js. mycaLoyaltyProgram et la mutation exigent un jeton client
+# (sinon « graphql-authorization ») et ne lisent que les points de ce client. Libellés et montants prêts à afficher.
+
+type Query {
+    mycaLoyaltyEnabled: Boolean! @resolver(class: "Myca\\Loyalty\\Model\\Resolver\\Enabled") @doc(description: "Programme activé sur le site (myca_loyalty/program/enabled) : le menu du compte n'affiche le lien que dans ce cas")
+    mycaLoyaltyProgram(
+        history_all: Boolean = false @doc(description: "Tout l'historique au lieu des 5 derniers mouvements")
+    ): MycaLoyaltyProgram! @resolver(class: "Myca\\Loyalty\\Model\\Resolver\\Program") @doc(description: "Programme fidélité du client connecté")
+}
+
+type Mutation {
+    mycaRedeemLoyaltyPoints(points: Int! @doc(description: "Palier choisi")): MycaLoyaltyRedeemResult! @resolver(class: "Myca\\Loyalty\\Model\\Resolver\\Redeem") @doc(description: "« Utiliser maintenant » : transforme des points en bon d'achat")
+}
+
+type MycaLoyaltyProgram {
+    available: Boolean! @doc(description: "false : programme désactivé, ou compte boutique sans points B2B ; les autres champs sont alors vides")
+    points_available: Int!
+    points_available_label: String! @doc(description: "« 1 250 points »")
+    points_pending: Int!
+    points_pending_label: String!
+    next_reward: MycaLoyaltyNextReward
+    rewards: [MycaLoyaltyReward!]!
+    progress: [MycaLoyaltyStep!]! @doc(description: "Frise : 0 pt puis chaque palier")
+    points_per_euro_label: String! @doc(description: "« 1 point »")
+    expiry_months: Int!
+    vouchers: [MycaLoyaltyVoucher!]! @doc(description: "Bons d'achat encore utilisables")
+    history: [MycaLoyaltyEntry!]!
+    history_has_more: Boolean! @doc(description: "Lien « Voir tout »")
+    totals: [MycaLoyaltyTotal!]! @doc(description: "Disponibles, En attente, Utilisés, Annulés, Expirés")
+}
+
+type MycaLoyaltyNextReward {
+    points: Int!
+    points_label: String!
+    amount_label: String!
+}
+
+type MycaLoyaltyReward {
+    points: Int!
+    points_label: String!
+    amount_label: String!
+    usable: Boolean!
+    missing_label: String @doc(description: "« Encore 30 points » si le palier n'est pas atteint")
+}
+
+type MycaLoyaltyStep {
+    points_label: String!
+    amount_label: String @doc(description: "null pour le point de départ")
+    reached: Boolean!
+}
+
+type MycaLoyaltyVoucher {
+    code: String!
+    amount_label: String!
+}
+
+type MycaLoyaltyEntry {
+    date_label: String!
+    label: String!
+    reason: String
+    points_label: String! @doc(description: "« +10 pts »")
+    negative: Boolean!
+    pending: Boolean!
+}
+
+type MycaLoyaltyTotal {
+    label: String!
+    value: Int!
+    value_label: String!
+}
+
+type MycaLoyaltyRedeemResult {
+    success: Boolean!
+    message: String!
+    code: String
+}

@@ -1,0 +1,113 @@
+# M21 « Mes marges & ventes » (front Next.js). Exige un jeton client rattaché à un partenaire actif
+# (Myca\Partner\Model\GraphQl\PartnerAccess) ; montants et libellés sont formatés côté Magento.
+
+type Query {
+    mycaPartnerMargins(period: Int @doc(description: "30, 90 ou 365 jours (30 par défaut)")): MycaPartnerMargins @resolver(class: "Myca\\PartnerSales\\Model\\Resolver\\Margins") @doc(description: "Marges et ventes de la boutique active")
+    mycaPartnerSalesCsv: MycaPartnerSalesCsv @resolver(class: "Myca\\PartnerSales\\Model\\Resolver\\SalesCsv") @doc(description: "Export CSV des ventes (point-virgule, UTF-8 avec BOM)")
+}
+
+type Mutation {
+    mycaPartnerSaveSalePrices(prices: [MycaPartnerSalePriceInput!]!): MycaPartnerSalesResult @resolver(class: "Myca\\PartnerSales\\Model\\Resolver\\SavePrices") @doc(description: "Grille de prix de vente HT (titulaire uniquement)")
+    mycaPartnerDeclareSale(order_id: Int!, amount: String): MycaPartnerSalesResult @resolver(class: "Myca\\PartnerSales\\Model\\Resolver\\DeclareSale") @doc(description: "Prix de vente HT déclaré sur une commande en dropshipping")
+}
+
+input MycaPartnerSalePriceInput {
+    product_id: Int!
+    price: String @doc(description: "Prix HT, virgule ou point ; vide = retiré de la grille")
+}
+
+type MycaPartnerSalesResult {
+    message: String!
+}
+
+type MycaPartnerSalesCsv {
+    filename: String!
+    content: String!
+}
+
+type MycaPartnerMargins {
+    period: Int!
+    period_label: String!
+    periods: [MycaPartnerMarginsPeriod!]!
+    kpis: [MycaPartnerMarginsKpi!]!
+    chart: MycaPartnerMarginsChart!
+    shares: [MycaPartnerMarginsBar!]! @doc(description: "Répartition du CA, 5 premiers modèles")
+    rates: [MycaPartnerMarginsBar!]! @doc(description: "Taux de marge, 5 premiers modèles")
+    products: [MycaPartnerMarginsProduct!]! @doc(description: "Marges par modèle, CA décroissant")
+    profitability: MycaPartnerMarginsProfitability!
+    orders: [MycaPartnerMarginsOrder!]! @doc(description: "Commandes en dropshipping de la période")
+    models: [MycaPartnerMarginsModel!]! @doc(description: "Grille de prix de vente")
+    is_owner: Boolean!
+    public_fallback: Boolean!
+}
+
+type MycaPartnerMarginsPeriod {
+    value: Int!
+    label: String!
+}
+
+type MycaPartnerMarginsKpi {
+    icon: String!
+    label: String!
+    value: String!
+    detail: String
+    variation: Int
+}
+
+type MycaPartnerMarginsChart {
+    axis_max: Float!
+    axis_labels: [String!]! @doc(description: "0, 50 % et 100 % de l'axe")
+    months: [MycaPartnerMarginsMonth!]!
+}
+
+type MycaPartnerMarginsMonth {
+    month: String!
+    label: String!
+    short_label: String!
+    amount: Float!
+    amount_formatted: String!
+}
+
+type MycaPartnerMarginsBar {
+    name: String!
+    percent: Float!
+    label: String!
+    negative: Boolean
+}
+
+type MycaPartnerMarginsProduct {
+    rank: Int!
+    name: String!
+    qty: String!
+    unit_sale: String!
+    unit_cost: String!
+    margin: String!
+    rate: String!
+    rate_positive: Boolean!
+}
+
+type MycaPartnerMarginsProfitability {
+    margin_per_item: String!
+    cost: String!
+    margin: String!
+    rate: String!
+    positive: Boolean!
+}
+
+type MycaPartnerMarginsOrder {
+    order_id: Int!
+    increment_id: String!
+    date: String!
+    qty: String!
+    cost: String!
+    sale: String!
+    source: String
+    source_label: String!
+    declared_value: String!
+}
+
+type MycaPartnerMarginsModel {
+    product_id: Int!
+    name: String!
+    price: String!
+}

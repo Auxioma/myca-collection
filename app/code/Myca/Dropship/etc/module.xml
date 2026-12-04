@@ -14,6 +14,7 @@
             <module name="Myca_Catalog"/>
             <module name="Myca_Shipping"/>
             <module name="Myca_Partner"/>
+            <module name="Magento_GraphQl"/>
         </sequence>
     </module>
 </config>

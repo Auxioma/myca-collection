@@ -4,6 +4,7 @@
     <module name="Myca_Catalog">
         <sequence>
             <module name="Magento_Catalog"/>
+            <module name="Magento_CatalogGraphQl"/>
             <module name="Magento_CatalogSearch"/>
             <module name="Magento_Search"/>
             <module name="Magento_Swatches"/>

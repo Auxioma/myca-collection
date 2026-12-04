@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Myca\Partner\ViewModel;
 
+use Myca\Core\Model\CurrentCustomer;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Model\Product;
 use Magento\ConfigurableProduct\Model\ResourceModel\Product\Type\Configurable as ConfigurableType;
-use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Directory\Api\CountryInformationAcquirerInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http as HttpRequest;
@@ -56,7 +56,7 @@ class PartnerSpace implements ArgumentInterface
         private readonly PartnerData $partnerData,
         private readonly PartnerResource $partnerResource,
         private readonly NotificationPreferences $notificationPreferences,
-        private readonly CustomerSession $customerSession,
+        private readonly CurrentCustomer $currentCustomer,
         private readonly HttpRequest $request,
         private readonly UrlInterface $url,
         private readonly StoreManagerInterface $storeManager,
@@ -149,12 +149,12 @@ class PartnerSpace implements ArgumentInterface
 
     public function getCustomerName(): string
     {
-        return (string) $this->customerSession->getCustomer()->getName();
+        return $this->currentCustomer->getName();
     }
 
     public function isOwner(): bool
     {
-        $customerId = (int) $this->customerSession->getCustomerId();
+        $customerId = (int) $this->currentCustomer->getId();
         foreach ($this->getUsers() as $user) {
             if ($user['customer_id'] === $customerId) {
                 return $user['role'] === 'owner';
@@ -210,7 +210,7 @@ class PartnerSpace implements ArgumentInterface
     public function getNotificationPreferences(): array
     {
         $values = $this->notificationPreferences->resolve(
-            $this->partnerResource->getUserPreferences((int) $this->customerSession->getCustomerId())
+            $this->partnerResource->getUserPreferences((int) $this->currentCustomer->getId())
         );
         $result = [];
         foreach ($this->notificationPreferences->getOptions() as $code => $label) {

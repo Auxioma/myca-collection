@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Myca\Quote\Model;
 
-use Magento\Customer\Model\Session as CustomerSession;
+use Myca\Core\Model\CurrentCustomer;
 use Myca\Quote\Model\ResourceModel\Quote\CollectionFactory;
 
 /**
- * Devis du client connecté : un client ne voit et n'agit que sur les siens.
+ * Devis du client connecté (session Magento ou jeton GraphQL) : un client ne voit et n'agit que sur les siens.
  */
 class CustomerQuotes
 {
     public function __construct(
-        private readonly CustomerSession $customerSession,
+        private readonly CurrentCustomer $currentCustomer,
         private readonly CollectionFactory $collectionFactory,
         private readonly QuoteManagement $quoteManagement
     ) {
@@ -24,7 +24,7 @@ class CustomerQuotes
      */
     public function getList(): array
     {
-        $customerId = (int) $this->customerSession->getCustomerId();
+        $customerId = (int) $this->currentCustomer->getId();
         if ($customerId <= 0) {
             return [];
         }
@@ -39,7 +39,7 @@ class CustomerQuotes
 
     public function get(int $quoteId): ?Quote
     {
-        $customerId = (int) $this->customerSession->getCustomerId();
+        $customerId = (int) $this->currentCustomer->getId();
         $quote = $quoteId > 0 && $customerId > 0 ? $this->quoteManagement->load($quoteId) : null;
 
         return $quote !== null && $quote->getCustomerId() === $customerId ? $quote : null;
@@ -47,11 +47,11 @@ class CustomerQuotes
 
     public function getCustomerId(): int
     {
-        return (int) $this->customerSession->getCustomerId();
+        return (int) $this->currentCustomer->getId();
     }
 
     public function getAuthorName(): string
     {
-        return trim((string) $this->customerSession->getCustomer()->getName());
+        return $this->currentCustomer->getName();
     }
 }

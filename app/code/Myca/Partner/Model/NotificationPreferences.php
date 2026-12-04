@@ -37,4 +37,20 @@ class NotificationPreferences
 
         return $values;
     }
+
+    /**
+     * Saisie du formulaire → valeur de chaque notification connue (case absente = désactivée, code inconnu ignoré).
+     *
+     * @param array<string, mixed> $submitted code => valeur cochée
+     * @return array<string, bool>
+     */
+    public function fromSubmitted(array $submitted): array
+    {
+        $values = [];
+        foreach (array_keys($this->getOptions()) as $code) {
+            $values[$code] = !empty($submitted[$code]);
+        }
+
+        return $values;
+    }
 }

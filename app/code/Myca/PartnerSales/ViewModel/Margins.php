@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Myca\PartnerSales\ViewModel;
 
-use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Myca\Core\Model\CurrentCustomer;
 use Myca\Partner\Model\CurrentPartner;
 use Myca\Partner\Model\ResourceModel\Partner as PartnerResource;
 use Myca\PartnerSales\Model\MarginCalculator;
@@ -21,21 +21,35 @@ class Margins implements ArgumentInterface
 {
     public const PERIODS = [30 => '30 derniers jours', 90 => '3 derniers mois', 365 => '12 derniers mois'];
 
+    public const VIEWS = ['ensemble', 'ventes', 'produits', 'prix'];
+
+    private ?int $period = null;
+
     public function __construct(
         private readonly SalesData $salesData,
         private readonly MarginCalculator $calculator,
         private readonly CurrentPartner $currentPartner,
         private readonly PartnerResource $partnerResource,
-        private readonly CustomerSession $customerSession,
+        private readonly CurrentCustomer $currentCustomer,
         private readonly RequestInterface $request,
         private readonly PriceCurrencyInterface $priceCurrency,
         private readonly ScopeConfigInterface $scopeConfig
     ) {
     }
 
+    /**
+     * Période imposée (GraphQL) ; sinon lue dans la requête (paramètre « periode » de la page Hyvä).
+     */
+    public function setPeriod(?int $period): self
+    {
+        $this->period = $period;
+
+        return $this;
+    }
+
     public function getPeriod(): int
     {
-        $period = (int) $this->request->getParam('periode', 30);
+        $period = $this->period ?? (int) $this->request->getParam('periode', 30);
 
         return isset(self::PERIODS[$period]) ? $period : 30;
     }
@@ -44,7 +58,7 @@ class Margins implements ArgumentInterface
     {
         $view = (string) $this->request->getParam('vue', 'ensemble');
 
-        return in_array($view, ['ensemble', 'ventes', 'produits', 'prix'], true) ? $view : 'ensemble';
+        return in_array($view, self::VIEWS, true) ? $view : 'ensemble';
     }
 
     /**
@@ -151,7 +165,7 @@ class Margins implements ArgumentInterface
         $partnerId = $this->currentPartner->getActiveId();
 
         return $partnerId !== null
-            && $this->partnerResource->getUserRole($partnerId, (int) $this->customerSession->getCustomerId()) === 'owner';
+            && $this->partnerResource->getUserRole($partnerId, (int) $this->currentCustomer->getId()) === 'owner';
     }
 
     public function isPublicFallback(): bool

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Myca\Loyalty\ViewModel;
 
-use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Myca\Core\Model\CurrentCustomer;
 use Myca\Loyalty\Model\Config;
 use Myca\Loyalty\Model\Ledger;
 use Myca\Loyalty\Model\PointsCalculator;
@@ -20,7 +20,7 @@ use Myca\Partner\Model\ResourceModel\Partner as PartnerResource;
 class Program implements ArgumentInterface
 {
     public function __construct(
-        private readonly CustomerSession $customerSession,
+        private readonly CurrentCustomer $currentCustomer,
         private readonly Config $config,
         private readonly Ledger $ledger,
         private readonly PointsCalculator $calculator,
@@ -152,6 +152,6 @@ class Program implements ArgumentInterface
 
     private function getCustomerId(): int
     {
-        return (int) $this->customerSession->getCustomerId();
+        return (int) $this->currentCustomer->getId();
     }
 }

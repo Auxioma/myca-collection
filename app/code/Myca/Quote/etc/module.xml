@@ -8,6 +8,7 @@
             <module name="Magento_Checkout"/>
             <module name="Magento_Tax"/>
             <module name="Myca_Core"/>
+            <module name="Magento_GraphQl"/>
         </sequence>
     </module>
 </config>

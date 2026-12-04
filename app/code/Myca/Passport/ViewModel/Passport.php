@@ -6,12 +6,12 @@ namespace Myca\Passport\ViewModel;
 
 use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Model\Product;
-use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Myca\Core\Model\CurrentCustomer;
 use Myca\Passport\Controller\View\Index as PassportPage;
 use Myca\Passport\Model\LotFields;
 use Myca\Passport\Model\PassportManagement;
@@ -32,7 +32,7 @@ class Passport implements ArgumentInterface
         private readonly QrCode $qrCode,
         private readonly ImageHelper $imageHelper,
         private readonly ScopeConfigInterface $scopeConfig,
-        private readonly CustomerSession $customerSession,
+        private readonly CurrentCustomer $currentCustomer,
         private readonly RequestInterface $request
     ) {
     }
@@ -170,7 +170,7 @@ class Passport implements ArgumentInterface
 
     public function isLoggedIn(): bool
     {
-        return (bool) $this->customerSession->isLoggedIn();
+        return $this->currentCustomer->isLoggedIn();
     }
 
     /**
@@ -178,6 +178,6 @@ class Passport implements ArgumentInterface
      */
     public function getOwned(): array
     {
-        return $this->passportManagement->getOwned((int) $this->customerSession->getCustomerId());
+        return $this->passportManagement->getOwned((int) $this->currentCustomer->getId());
     }
 }

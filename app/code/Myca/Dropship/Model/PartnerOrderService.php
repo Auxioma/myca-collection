@@ -6,11 +6,10 @@ namespace Myca\Dropship\Model;
 
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
-use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
-use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Model\AbstractModel;
 use Magento\InventorySalesApi\Api\Data\SalesChannelInterface;
 use Magento\InventorySalesApi\Api\GetProductSalableQtyInterface;
@@ -31,6 +30,7 @@ use Myca\Dropship\Model\ResourceModel\PartnerQuote;
 use Myca\Partner\Api\Data\PartnerInterface;
 use Myca\Partner\Model\CurrentPartner;
 use Myca\Core\Model\AuditLogger;
+use Myca\Core\Model\CurrentCustomer;
 use Myca\Shipping\Model\Config as ShippingConfig;
 
 /**
@@ -40,6 +40,9 @@ use Myca\Shipping\Model\Config as ShippingConfig;
  * 3. livraison : destinataire final (dropshipping) ou adresse de la boutique (achat de stock) ;
  * 4. validation : contrôles (minimum, stock, destination, conditions B2B), paiement, puis création de la commande.
  * Le panier est celui de la boutique ; il n'existe qu'une commande en cours par compte.
+ * Client et panier sont résolus par CurrentCustomer (session sur les pages Hyvä, jeton pour GraphQL) : le panier est
+ * le panier actif du client (CartRepositoryInterface::getActiveForCustomer), celui-là même que la session de
+ * commande charge pour un client connecté.
  */
 class PartnerOrderService
 {
@@ -48,8 +51,7 @@ class PartnerOrderService
     private const MAX_QTY_PER_SIZE = 10000;
 
     public function __construct(
-        private readonly CheckoutSession $checkoutSession,
-        private readonly CustomerSession $customerSession,
+        private readonly CurrentCustomer $currentCustomer,
         private readonly CurrentPartner $currentPartner,
         private readonly CartRepositoryInterface $cartRepository,
         private readonly QuoteFactory $quoteFactory,
@@ -372,7 +374,10 @@ class PartnerOrderService
      */
     private function applyAddresses(Quote $quote, PartnerInterface $partner, string $mode, ?array $recipient): void
     {
-        $customer = $this->customerSession->getCustomerData();
+        $customer = $this->currentCustomer->get();
+        if ($customer === null) {
+            throw new LocalizedException(__('Cet espace est réservé aux partenaires MYCA actifs.'));
+        }
         $boutique = $this->partnerData($partner);
         $billing = [
             'firstname' => (string) $customer->getFirstname(),
@@ -446,20 +451,32 @@ class PartnerOrderService
     private function requirePartner(): PartnerInterface
     {
         $partner = $this->currentPartner->getActive();
-        if ($partner === null || !$this->customerSession->isLoggedIn()) {
+        if ($partner === null || !$this->currentCustomer->isLoggedIn()) {
             throw new LocalizedException(__('Cet espace est réservé aux partenaires MYCA actifs.'));
         }
 
         return $partner;
     }
 
+    /**
+     * Panier actif du client connecté, créé au besoin.
+     *
+     * @throws LocalizedException
+     */
     private function getQuote(): Quote
     {
-        $quote = $this->checkoutSession->getQuote();
-        if (!$quote->getId()) {
-            $quote->setCustomer($this->customerSession->getCustomerDataObject());
-            $this->cartRepository->save($quote);
-            $this->checkoutSession->replaceQuote($quote);
+        $customerId = (int) $this->currentCustomer->getId();
+        if ($customerId === 0) {
+            throw new LocalizedException(__('Cet espace est réservé aux partenaires MYCA actifs.'));
+        }
+        try {
+            $quote = $this->cartRepository->getActiveForCustomer($customerId);
+        } catch (NoSuchEntityException) {
+            $this->cartManagement->createEmptyCartForCustomer($customerId);
+            $quote = $this->cartRepository->getActiveForCustomer($customerId);
+        }
+        if (!$quote instanceof Quote) {
+            throw new LocalizedException(__('Le panier est indisponible.'));
         }
 
         return $quote;

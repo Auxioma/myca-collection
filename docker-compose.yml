@@ -35,6 +35,19 @@ services:
     volumes:
       - osdata:/usr/share/opensearch/data
 
+  front:
+    image: node:22-slim
+    working_dir: /app
+    command: sh -c "npm install --no-audit --no-fund && npm run dev -- -H 0.0.0.0 -p 3000"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+    environment:
+      MAGENTO_INTERNAL_URL: http://nginx
+      NEXT_TELEMETRY_DISABLED: "1"
+    depends_on: [nginx]
+
 volumes:
   dbdata:
   osdata:

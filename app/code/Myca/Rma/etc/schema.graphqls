@@ -1,0 +1,195 @@
+# Retours, échanges et SAV (front Next.js). Données prêtes à afficher (libellés, tons, dates, montants formatés).
+# - mycaCustomer* : client du jeton (sinon « graphql-authorization »), demandes de ses achats MYCA en ligne ;
+# - mycaGuest* : client sans compte, commande identifiée par référence + e-mail + nom (comme « Suivre ma commande ») ;
+# - mycaPartner* : boutique active du client du jeton (sinon « myca-partner-access »), ses commandes et demandes.
+
+type Query {
+    mycaCustomerReturns: [MycaRmaRow!]! @resolver(class: "Myca\\Rma\\Model\\Resolver\\CustomerReturnList") @doc(description: "Mes retours & SAV")
+    mycaCustomerReturn(id: Int!): MycaRmaDetail! @resolver(class: "Myca\\Rma\\Model\\Resolver\\CustomerReturnDetail") @doc(description: "Détail d'une demande du client")
+    mycaCustomerReturnForm(order_id: Int, order_number: String): MycaRmaForm! @resolver(class: "Myca\\Rma\\Model\\Resolver\\CustomerReturnForm") @doc(description: "Demander un retour (commande du client, par identifiant ou référence)")
+
+    mycaGuestReturns(guest: MycaRmaGuestInput!): [MycaRmaRow!]! @resolver(class: "Myca\\Rma\\Model\\Resolver\\GuestReturnList") @doc(description: "Demandes de la commande sans compte")
+    mycaGuestReturn(guest: MycaRmaGuestInput!, id: Int!): MycaRmaDetail! @resolver(class: "Myca\\Rma\\Model\\Resolver\\GuestReturnDetail")
+    mycaGuestReturnForm(guest: MycaRmaGuestInput!): MycaRmaForm! @resolver(class: "Myca\\Rma\\Model\\Resolver\\GuestReturnForm")
+
+    mycaPartnerReturns(filtre: String, periode: String, q: String, demande: Int): MycaPartnerReturnsPage! @resolver(class: "Myca\\Rma\\Model\\Resolver\\PartnerReturns") @doc(description: "Retours & SAV de la boutique")
+    mycaPartnerReturn(id: Int!): MycaRmaDetail! @resolver(class: "Myca\\Rma\\Model\\Resolver\\PartnerReturnDetail")
+    mycaPartnerReturnForm(order_id: Int, order_number: String): MycaRmaForm! @resolver(class: "Myca\\Rma\\Model\\Resolver\\PartnerReturnForm") @doc(description: "Nouvelle demande pour une commande de la boutique")
+}
+
+type Mutation {
+    mycaCreateCustomerReturn(input: MycaRmaCreateInput!): MycaRmaResult! @resolver(class: "Myca\\Rma\\Model\\Resolver\\CustomerCreateReturn")
+    mycaCustomerReturnAction(input: MycaRmaActionInput!): MycaRmaResult! @resolver(class: "Myca\\Rma\\Model\\Resolver\\CustomerReturnAction")
+    mycaCreateGuestReturn(input: MycaRmaCreateInput!): MycaRmaResult! @resolver(class: "Myca\\Rma\\Model\\Resolver\\GuestCreateReturn")
+    mycaGuestReturnAction(input: MycaRmaActionInput!): MycaRmaResult! @resolver(class: "Myca\\Rma\\Model\\Resolver\\GuestReturnAction")
+    mycaCreatePartnerReturn(input: MycaRmaCreateInput!): MycaRmaResult! @resolver(class: "Myca\\Rma\\Model\\Resolver\\PartnerCreateReturn")
+    mycaPartnerReturnAction(input: MycaRmaActionInput!): MycaRmaResult! @resolver(class: "Myca\\Rma\\Model\\Resolver\\PartnerReturnAction")
+}
+
+input MycaRmaGuestInput @doc(description: "Commande sans compte : référence, e-mail et nom de facturation") {
+    order_number: String!
+    email: String!
+    lastname: String!
+}
+
+input MycaRmaCreateInput {
+    order_id: Int
+    order_number: String
+    guest: MycaRmaGuestInput @doc(description: "Mode sans compte uniquement")
+    type: String! @doc(description: "return, exchange, warranty")
+    reason: String!
+    comment: String
+    origin: String @doc(description: "Boutique : dropship ou store, quand la commande ne porte pas son mode de vente")
+    items: [MycaRmaItemInput!]!
+}
+
+input MycaRmaItemInput {
+    order_item_id: Int!
+    qty: Float!
+    exchange_wish: String
+}
+
+input MycaRmaActionInput {
+    id: Int!
+    action: String! @doc(description: "annuler, expedie, message ; boutique : client-rembourse")
+    message: String
+    guest: MycaRmaGuestInput @doc(description: "Mode sans compte uniquement")
+}
+
+type MycaRmaResult {
+    id: Int!
+    increment_id: String!
+    message: String!
+}
+
+type MycaRmaBadge {
+    code: String!
+    label: String!
+    tone: String! @doc(description: "success, warning, info, danger, neutral")
+}
+
+type MycaRmaRow {
+    id: Int!
+    increment_id: String!
+    created_at: String!
+    order_number: String!
+    type: MycaRmaBadge!
+    reason_label: String!
+    status: MycaRmaBadge!
+    is_open: Boolean!
+    refunded: String @doc(description: "Montant remboursé (client) ou avoir MYCA (boutique), formaté")
+    first_item: String
+    items_count: Int!
+}
+
+type MycaRmaDetail {
+    id: Int!
+    increment_id: String!
+    created_at: String!
+    order_id: Int!
+    order_number: String!
+    type: MycaRmaBadge!
+    reason_label: String!
+    status: MycaRmaBadge!
+    is_open: Boolean!
+    refunded: String
+    first_item: String
+    items_count: Int!
+    origin: String!
+    origin_label: String!
+    comment: String
+    items: [MycaRmaItem!]!
+    steps: [MycaRmaStep!]!
+    messages: [MycaRmaMessage!]!
+    refund_rule: String!
+    actions: [String!]! @doc(description: "Actions du demandeur : annuler, expedie")
+    can_declare_partner_refund: Boolean!
+    partner_refund_label: String @doc(description: "Dropshipping : remboursement du client déclaré ou à faire")
+    image_url: String @doc(description: "Boutique : vignette du premier article")
+}
+
+type MycaRmaItem {
+    name: String!
+    sku: String!
+    qty: Float!
+    exchange_wish: String
+    condition_label: String
+}
+
+type MycaRmaStep {
+    label: String!
+    state: String! @doc(description: "done, current, upcoming")
+    date: String
+}
+
+type MycaRmaMessage {
+    author_label: String!
+    is_staff: Boolean!
+    date: String!
+    message: String!
+}
+
+type MycaRmaForm {
+    order_id: Int!
+    order_number: String!
+    order_date: String!
+    origin: String
+    origin_label: String
+    blocking: [String!]! @doc(description: "Raisons empêchant toute demande (vide si éligible)")
+    types: [MycaRmaFormType!]!
+    default_type: String!
+    return_closed_notice: String
+    store_notice: String
+    needs_origin: Boolean!
+    items: [MycaRmaFormItem!]!
+    deadline: String!
+    warranty_deadline: String
+    info_note: String!
+}
+
+type MycaRmaFormType {
+    code: String!
+    label: String!
+    help: String!
+    disabled: Boolean!
+    reasons: [MycaRmaOption!]!
+}
+
+type MycaRmaOption {
+    value: String!
+    label: String!
+}
+
+type MycaRmaFormItem {
+    order_item_id: Int!
+    name: String!
+    sku: String!
+    max_qty: Int!
+    availability: String!
+}
+
+type MycaPartnerReturnsPage {
+    total_count: Int!
+    filter: String!
+    period: String!
+    query: String!
+    kpis: [MycaRmaKpi!]!
+    filters: [MycaRmaFilter!]!
+    periods: [MycaRmaOption!]!
+    rows: [MycaRmaRow!]!
+    selected: MycaRmaDetail
+}
+
+type MycaRmaKpi {
+    icon: String!
+    label: String!
+    value: String!
+    detail: String
+}
+
+type MycaRmaFilter {
+    code: String!
+    icon: String!
+    label: String!
+    count: Int!
+}

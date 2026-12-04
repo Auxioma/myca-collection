@@ -7,10 +7,10 @@ namespace Myca\Quote\ViewModel;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Model\Product;
-use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Myca\Core\Model\CurrentCustomer;
 use Myca\Quote\Model\CustomerQuotes;
 use Myca\Quote\Model\Quote;
 use Myca\Quote\Model\QuoteCalculator;
@@ -29,7 +29,7 @@ class Quotes implements ArgumentInterface
         private readonly QuoteStatus $quoteStatus,
         private readonly QuoteCalculator $calculator,
         private readonly QuoteManagement $quoteManagement,
-        private readonly CustomerSession $customerSession,
+        private readonly CurrentCustomer $currentCustomer,
         private readonly PriceCurrencyInterface $priceCurrency,
         private readonly ProductRepositoryInterface $productRepository,
         private readonly ImageHelper $imageHelper
@@ -38,7 +38,7 @@ class Quotes implements ArgumentInterface
 
     public function isLoggedIn(): bool
     {
-        return (bool) $this->customerSession->isLoggedIn();
+        return $this->currentCustomer->isLoggedIn();
     }
 
     /**

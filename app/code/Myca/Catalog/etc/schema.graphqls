@@ -1,0 +1,24 @@
+# Champs MYCA des catégories, exposés pour le front Next.js (headless).
+# Les valeurs viennent des attributs EAV créés par AddCategoryAttributes : Magento les résout
+# automatiquement à partir des données de la catégorie.
+
+interface CategoryInterface {
+    myca_card_label: String @doc(description: "Libellé court affiché sur la carte de catégorie.")
+    myca_hero_kicker: String @doc(description: "Surtitre du bandeau de catégorie.")
+    myca_hero_title: String @doc(description: "Titre du bandeau de catégorie.")
+    myca_hero_text: String @doc(description: "Texte du bandeau de catégorie.")
+    myca_tagline: String @doc(description: "Accroche de la collection.")
+    myca_in_collections: Int @doc(description: "1 si la catégorie apparaît parmi les collections.")
+}
+
+enum MycaProductSelectionType {
+    BEST_SELLERS @doc(description: "Produits marqués best-seller (attribut myca_best_seller).")
+    NEW @doc(description: "Derniers produits créés.")
+}
+
+type Query {
+    mycaProductSelection(type: MycaProductSelectionType!, pageSize: Int = 4): [String]
+        @resolver(class: "Myca\\Catalog\\Model\\Resolver\\ProductSelection")
+        @doc(description: "SKU des produits d'une sélection de l'accueil (à charger ensuite avec products).")
+        @cache(cacheable: false)
+}

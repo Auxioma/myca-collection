@@ -16,4 +16,75 @@
             </argument>
         </arguments>
     </type>
+    <!-- Résolveurs GraphQL (etc/schema.graphqls) : une classe par opération, le mode du demandeur fixé ici. -->
+    <virtualType name="Myca\Rma\Model\Resolver\CustomerReturnList" type="Myca\Rma\Model\Resolver\ReturnList">
+        <arguments>
+            <argument name="mode" xsi:type="string">customer</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\CustomerReturnDetail" type="Myca\Rma\Model\Resolver\ReturnDetail">
+        <arguments>
+            <argument name="mode" xsi:type="string">customer</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\CustomerReturnForm" type="Myca\Rma\Model\Resolver\ReturnForm">
+        <arguments>
+            <argument name="mode" xsi:type="string">customer</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\CustomerCreateReturn" type="Myca\Rma\Model\Resolver\CreateReturn">
+        <arguments>
+            <argument name="mode" xsi:type="string">customer</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\CustomerReturnAction" type="Myca\Rma\Model\Resolver\ReturnAction">
+        <arguments>
+            <argument name="mode" xsi:type="string">customer</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\GuestReturnList" type="Myca\Rma\Model\Resolver\ReturnList">
+        <arguments>
+            <argument name="mode" xsi:type="string">guest</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\GuestReturnDetail" type="Myca\Rma\Model\Resolver\ReturnDetail">
+        <arguments>
+            <argument name="mode" xsi:type="string">guest</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\GuestReturnForm" type="Myca\Rma\Model\Resolver\ReturnForm">
+        <arguments>
+            <argument name="mode" xsi:type="string">guest</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\GuestCreateReturn" type="Myca\Rma\Model\Resolver\CreateReturn">
+        <arguments>
+            <argument name="mode" xsi:type="string">guest</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\GuestReturnAction" type="Myca\Rma\Model\Resolver\ReturnAction">
+        <arguments>
+            <argument name="mode" xsi:type="string">guest</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\PartnerReturnDetail" type="Myca\Rma\Model\Resolver\ReturnDetail">
+        <arguments>
+            <argument name="mode" xsi:type="string">partner</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\PartnerReturnForm" type="Myca\Rma\Model\Resolver\ReturnForm">
+        <arguments>
+            <argument name="mode" xsi:type="string">partner</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\PartnerCreateReturn" type="Myca\Rma\Model\Resolver\CreateReturn">
+        <arguments>
+            <argument name="mode" xsi:type="string">partner</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Myca\Rma\Model\Resolver\PartnerReturnAction" type="Myca\Rma\Model\Resolver\ReturnAction">
+        <arguments>
+            <argument name="mode" xsi:type="string">partner</argument>
+        </arguments>
+    </virtualType>
 </config>

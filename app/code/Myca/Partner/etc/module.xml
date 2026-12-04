@@ -11,6 +11,7 @@
             <module name="Magento_User"/>
             <module name="Magento_ConfigurableProduct"/>
             <module name="Myca_Core"/>
+            <module name="Magento_GraphQl"/>
         </sequence>
     </module>
 </config>

@@ -1,0 +1,360 @@
+# Espace partenaire B2B (front Next.js). Toutes les requêtes exigent un jeton client rattaché à un partenaire
+# actif ; sinon erreur de catégorie « myca-partner-access » (client connecté sans accès) ou « graphql-authorization ».
+
+type Query {
+    mycaPartnerSpace: MycaPartnerSpace @resolver(class: "Myca\\Partner\\Model\\Resolver\\PartnerSpace") @doc(description: "Boutique partenaire du client connecté")
+    mycaPartnerDashboard: MycaPartnerDashboard! @resolver(class: "Myca\\Partner\\Model\\Resolver\\Dashboard") @doc(description: "M16 — tableau de bord partenaire")
+    mycaPartnerOrders(
+        status: String @doc(description: "toutes, en-cours, preparation, expediees, livrees, annulees")
+        period: String @doc(description: "30, 90, 365 ou tout")
+        search: String
+        selected: Int @doc(description: "Commande à détailler (paramètre « commande »), sinon la première de la liste")
+    ): MycaPartnerOrders! @resolver(class: "Myca\\Partner\\Model\\Resolver\\Orders") @doc(description: "M19 — commandes de la boutique")
+    mycaPartnerShipments(status: String, search: String, selected: Int @doc(description: "Id de commande")): MycaPartnerShipments! @resolver(class: "Myca\\Partner\\Model\\Resolver\\Shipments") @doc(description: "M20 — suivi des livraisons")
+    mycaPartnerInvoices(status: String, search: String, selected: Int): MycaPartnerInvoices! @resolver(class: "Myca\\Partner\\Model\\Resolver\\Invoices") @doc(description: "M22 — factures MYCA")
+    mycaPartnerInvoicePdf(id: Int!): MycaPartnerFile! @resolver(class: "Myca\\Partner\\Model\\Resolver\\InvoicePdf") @doc(description: "PDF d’une facture de la boutique (base64)")
+    mycaPartnerCustomers(segment: String, search: String, selected: String): MycaPartnerCustomers! @resolver(class: "Myca\\Partner\\Model\\Resolver\\Customers") @doc(description: "M24 — clients finaux en dropshipping")
+    mycaPartnerProfile: MycaPartnerProfile! @resolver(class: "Myca\\Partner\\Model\\Resolver\\Profile") @doc(description: "M25 — profil boutique")
+    mycaPartnerSettings: MycaPartnerSettings! @resolver(class: "Myca\\Partner\\Model\\Resolver\\Settings") @doc(description: "M26 — paramètres de l’espace")
+    mycaPartnerApplicationForm: MycaPartnerApplicationForm! @resolver(class: "Myca\\Partner\\Model\\Resolver\\ApplicationForm") @doc(description: "P17 — options du formulaire « Devenir partenaire » (public)")
+}
+
+type MycaPartnerSpace {
+    code: String!
+    company_name: String!
+    status: String!
+    sales_modes: [String!]!
+    logo_url: String
+    customer_name: String!
+    is_owner: Boolean!
+    contact: MycaPartnerContact!
+}
+
+type MycaPartnerContact @doc(description: "Service Partenaire B2B (configuration myca_partner/contact)") {
+    hours: String
+    phone: String
+    email: String
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Pages de l’espace partenaire (M16, M19, M20, M22, M24, M25, M26) et candidature publique (P17).
+# Les résolveurs renvoient des données prêtes à afficher : libellés traduits, statuts avec ton
+# (success, warning, info, danger, neutral, premium), montants et dates formatés par Magento.
+# ---------------------------------------------------------------------------------------------------------------
+
+
+type Mutation {
+    mycaPartnerUpdateProfile(input: MycaPartnerProfileInput!): MycaPartnerProfile! @resolver(class: "Myca\\Partner\\Model\\Resolver\\UpdateProfile") @doc(description: "M25 — réservé au titulaire du compte")
+    mycaPartnerSaveNotifications(notifications: [MycaPartnerNotificationInput!]!): MycaPartnerSettings! @resolver(class: "Myca\\Partner\\Model\\Resolver\\SaveNotifications") @doc(description: "M26 — notifications de l’utilisateur connecté")
+    mycaPartnerSubmitApplication(input: MycaPartnerApplicationInput!): MycaPartnerApplicationResult! @resolver(class: "Myca\\Partner\\Model\\Resolver\\SubmitApplication") @doc(description: "P17 — candidature (public)")
+}
+
+type MycaPartnerKpi {
+    icon: String!
+    label: String!
+    value: String!
+    detail: String
+    url: String
+    variation: Int
+}
+
+type MycaPartnerBadge {
+    label: String!
+    tone: String!
+}
+
+type MycaPartnerFilter {
+    code: String!
+    label: String!
+    icon: String!
+    count: Int!
+}
+
+type MycaPartnerOption {
+    code: String!
+    label: String!
+}
+
+type MycaPartnerLine @doc(description: "Ligne libellé / valeur (totaux, détails, statistiques)") {
+    label: String!
+    value: String!
+    icon: String
+    tone: String @doc(description: "success ou danger pour colorer la valeur")
+    emphasis: Boolean! @doc(description: "Ligne mise en avant (Total TTC)")
+    separated: Boolean! @doc(description: "Filet au-dessus de la ligne")
+    variation: Int
+}
+
+type MycaPartnerStep {
+    code: String!
+    label: String!
+    done: Boolean!
+    date: String
+}
+
+type MycaPartnerDashboard {
+    kpis: [MycaPartnerKpi!]!
+    last_orders: [MycaPartnerOrderRow!]!
+    performance: [MycaPartnerLine!]!
+    top_products: [MycaPartnerTopProduct!]!
+}
+
+type MycaPartnerTopProduct {
+    rank: Int!
+    name: String!
+    image_url: String
+    orders_label: String!
+}
+
+type MycaPartnerOrderRow {
+    id: Int!
+    number: String!
+    date: String!
+    recipient: String!
+    mode: MycaPartnerBadge
+    first_item_name: String
+    first_item_image: String
+    products_label: String!
+    qty_label: String!
+    amount_excl_tax: String!
+    status: MycaPartnerBadge!
+    shipping_label: String!
+    invoice_id: Int
+}
+
+type MycaPartnerOrders {
+    status: String!
+    period: String!
+    search: String!
+    kpis: [MycaPartnerKpi!]!
+    filters: [MycaPartnerFilter!]!
+    periods: [MycaPartnerOption!]!
+    orders: [MycaPartnerOrderRow!]!
+    selected: MycaPartnerOrderDetail
+}
+
+type MycaPartnerOrderDetail {
+    id: Int!
+    number: String!
+    image_url: String
+    items: [MycaPartnerOrderItem!]!
+    delivery: String
+    totals: [MycaPartnerLine!]!
+    steps: [MycaPartnerStep!]!
+    invoice_id: Int
+    can_request_return: Boolean!
+}
+
+type MycaPartnerOrderItem {
+    name: String!
+    sku: String!
+    qty: String!
+    price: String
+    row_total: String
+}
+
+type MycaPartnerShipments {
+    status: String!
+    search: String!
+    kpis: [MycaPartnerKpi!]!
+    filters: [MycaPartnerFilter!]!
+    shipments: [MycaPartnerShipmentRow!]!
+    selected: MycaPartnerShipmentDetail
+}
+
+type MycaPartnerShipmentRow {
+    id: Int!
+    order_id: Int!
+    number: String!
+    track_number: String!
+    carrier: String!
+    destination: String!
+    date: String!
+    status: MycaPartnerBadge!
+}
+
+type MycaPartnerShipmentDetail {
+    id: Int!
+    order_id: Int!
+    number: String!
+    product_label: String
+    image_url: String
+    details: [MycaPartnerLine!]!
+    steps: [MycaPartnerStep!]!
+}
+
+type MycaPartnerInvoices {
+    status: String!
+    search: String!
+    kpis: [MycaPartnerKpi!]!
+    filters: [MycaPartnerFilter!]!
+    invoices: [MycaPartnerInvoiceRow!]!
+    selected: MycaPartnerInvoiceDetail
+}
+
+type MycaPartnerInvoiceRow {
+    id: Int!
+    number: String!
+    date: String!
+    order_label: String!
+    amount_excl_tax: String!
+    tax: String!
+    total: String!
+    status: MycaPartnerBadge!
+}
+
+type MycaPartnerInvoiceDetail {
+    id: Int!
+    number: String!
+    order_id: Int!
+    status: MycaPartnerBadge!
+    items: [MycaPartnerOrderItem!]!
+    summary: [MycaPartnerLine!]!
+}
+
+type MycaPartnerFile {
+    filename: String!
+    mime_type: String!
+    content_base64: String!
+}
+
+type MycaPartnerCustomers {
+    segment: String!
+    search: String!
+    kpis: [MycaPartnerKpi!]!
+    filters: [MycaPartnerFilter!]!
+    customers: [MycaPartnerCustomerRow!]!
+    selected: MycaPartnerCustomerDetail
+}
+
+type MycaPartnerCustomerRow {
+    id: String! @doc(description: "Identifiant opaque (empreinte), jamais l’e-mail")
+    name: String!
+    initials: String!
+    email: String!
+    location: String!
+    orders_label: String!
+    sales: String!
+    last_order: String!
+    status: MycaPartnerBadge!
+}
+
+type MycaPartnerCustomerDetail {
+    id: String!
+    name: String!
+    initials: String!
+    email: String!
+    phone: String
+    location: String!
+    loyal: Boolean!
+    order_count: Int!
+    orders: [MycaPartnerCustomerOrder!]!
+    stats: [MycaPartnerLine!]!
+}
+
+type MycaPartnerCustomerOrder {
+    id: Int!
+    number: String!
+    date: String!
+    status: MycaPartnerBadge!
+}
+
+type MycaPartnerProfile {
+    can_edit: Boolean!
+    code: String!
+    company_name: String!
+    status: MycaPartnerBadge!
+    partnership: MycaPartnerBadge!
+    sales_modes: [MycaPartnerToggle!]!
+    logo_url: String
+    street: String!
+    postcode: String!
+    city: String!
+    country_id: String!
+    phone: String!
+    email: String!
+    description: String!
+    description_max: Int!
+    opening_date: String!
+    siret_vat: String!
+    show_in_directory: Boolean!
+    switches: [MycaPartnerToggle!]!
+    completion: Int!
+    countries: [MycaPartnerOption!]!
+}
+
+type MycaPartnerToggle {
+    code: String!
+    label: String!
+    enabled: Boolean!
+}
+
+input MycaPartnerProfileInput {
+    company_name: String!
+    street: String
+    postcode: String
+    city: String
+    country_id: String
+    phone: String
+    email: String
+    description: String
+    opening_date: String @doc(description: "AAAA-MM-JJ")
+    show_in_directory: Boolean
+    notify_new_collections: Boolean
+    notify_promotions: Boolean
+    allow_contact: Boolean
+    hide_contact_details: Boolean
+}
+
+type MycaPartnerSettings {
+    is_owner: Boolean!
+    general: [MycaPartnerLine!]!
+    notifications: [MycaPartnerToggle!]!
+    users: [MycaPartnerUser!]!
+}
+
+type MycaPartnerUser {
+    name: String!
+    initials: String!
+    email: String!
+    role: MycaPartnerBadge!
+    status: MycaPartnerBadge!
+    is_current: Boolean!
+}
+
+input MycaPartnerNotificationInput {
+    code: String!
+    enabled: Boolean!
+}
+
+type MycaPartnerApplicationForm {
+    countries: [MycaPartnerOption!]! @doc(description: "Pays desservis, la France en premier")
+    default_country: String!
+    volumes: [MycaPartnerOption!]!
+    sales_modes: [MycaPartnerOption!]!
+    terms_url: String
+}
+
+input MycaPartnerApplicationInput {
+    company_name: String!
+    siret: String!
+    vat_id: String
+    country_id: String!
+    contact_name: String!
+    email: String!
+    phone: String!
+    website: String
+    street: String
+    postcode: String
+    city: String
+    sales_mode: String! @doc(description: "dropship, stock ou both")
+    annual_volume: String
+    message: String
+    terms: Boolean!
+    contact_consent: Boolean!
+    company_website: String @doc(description: "Champ piège anti-robots : doit rester vide")
+}
+
+type MycaPartnerApplicationResult {
+    message: String!
+}

@@ -1,0 +1,158 @@
+# M17 « Passer une commande » (front Next.js). Exige un jeton client rattaché à un partenaire actif
+# (Myca\Partner\Model\GraphQl\PartnerAccess). La commande en cours est le panier actif du client.
+# Les mutations renvoient { ok, message, state } comme les actions JSON de la page Hyvä : un refus métier
+# (stock, minimum, destinataire…) n'est pas une erreur GraphQL, il revient avec ok = false et l'état à jour.
+
+type Query {
+    mycaPartnerOrderForm: MycaPartnerOrderForm @resolver(class: "Myca\\Dropship\\Model\\Resolver\\OrderForm") @doc(description: "Écran de commande partenaire")
+}
+
+type Mutation {
+    mycaPartnerOrderSetMode(mode: String!): MycaPartnerOrderResult @resolver(class: "Myca\\Dropship\\Model\\Resolver\\SetMode")
+    mycaPartnerOrderAddModel(product_id: Int!, color_id: Int!, sizes: [MycaPartnerOrderSizeQty!]!): MycaPartnerOrderResult @resolver(class: "Myca\\Dropship\\Model\\Resolver\\AddModel")
+    mycaPartnerOrderRemoveModel(product_id: Int!, color_id: Int!): MycaPartnerOrderResult @resolver(class: "Myca\\Dropship\\Model\\Resolver\\RemoveModel")
+    mycaPartnerOrderSaveDelivery(recipient: MycaPartnerOrderRecipientInput, declared_sale_amount: String): MycaPartnerOrderResult @resolver(class: "Myca\\Dropship\\Model\\Resolver\\SaveDelivery")
+    mycaPartnerOrderPlace(payment_method: String!, terms: Boolean!): MycaPartnerOrderPlaced @resolver(class: "Myca\\Dropship\\Model\\Resolver\\PlaceOrder")
+}
+
+input MycaPartnerOrderSizeQty {
+    size_id: Int!
+    qty: Int!
+}
+
+input MycaPartnerOrderRecipientInput {
+    firstname: String
+    lastname: String
+    street: String
+    postcode: String
+    city: String
+    country_id: String
+    telephone: String
+}
+
+type MycaPartnerOrderForm {
+    state: MycaPartnerOrderState!
+    models: [MycaPartnerOrderModel!]!
+    conditions: MycaPartnerOrderConditions!
+    countries: [MycaPartnerOrderCountry!]! @doc(description: "Pays desservis par la livraison professionnelle")
+    boutique_address: String!
+}
+
+type MycaPartnerOrderResult {
+    ok: Boolean!
+    message: String
+    state: MycaPartnerOrderState
+}
+
+type MycaPartnerOrderPlaced {
+    ok: Boolean!
+    message: String
+    order_number: String
+    redirect_url: String @doc(description: "Page du prestataire de paiement, s'il en fournit une")
+    state: MycaPartnerOrderState
+}
+
+type MycaPartnerOrderState {
+    mode: String!
+    modes: [String!]!
+    lines: [MycaPartnerOrderLine!]!
+    totals: MycaPartnerOrderTotals!
+    recipient: MycaPartnerOrderRecipient
+    declared_sale_amount: Float
+    issues: [String!]!
+    payment_methods: [MycaPartnerOrderPaymentMethod!]!
+}
+
+type MycaPartnerOrderLine {
+    product_id: Int!
+    color_id: Int!
+    name: String!
+    color: String!
+    sizes: [String!]!
+    qty: Int!
+    total_excl_tax: Float!
+    discount: Float
+}
+
+type MycaPartnerOrderTotals {
+    public_excl_tax: Float!
+    discount: Float!
+    subtotal_excl_tax: Float!
+    shipping: Float!
+    shipping_known: Boolean!
+    tax: Float!
+    grand_total: Float!
+}
+
+type MycaPartnerOrderRecipient {
+    firstname: String!
+    lastname: String!
+    street: String!
+    postcode: String!
+    city: String!
+    country_id: String!
+    telephone: String!
+}
+
+type MycaPartnerOrderPaymentMethod {
+    code: String!
+    title: String!
+}
+
+type MycaPartnerOrderModel {
+    id: Int!
+    name: String!
+    sku: String!
+    category: String!
+    collection: String!
+    tagline: String!
+    image: String!
+    colors: [MycaPartnerOrderColor!]!
+    sizes: [MycaPartnerOrderSize!]!
+    stock: [MycaPartnerOrderStock!]! @doc(description: "Stock vendable par couleur et taille")
+    available: Int!
+    public_price: Float!
+    public_price_excl_tax: Float!
+}
+
+type MycaPartnerOrderColor {
+    id: Int!
+    label: String!
+    hex: String!
+}
+
+type MycaPartnerOrderSize {
+    id: Int!
+    label: String!
+}
+
+type MycaPartnerOrderStock {
+    color_id: Int!
+    size_id: Int!
+    qty: Int!
+}
+
+type MycaPartnerOrderConditions {
+    dropship: Float!
+    stock_tiers: [MycaPartnerOrderStockTier!]!
+    stock_minimum: Int!
+    dropship_shipping: Float!
+    stock_shipping: Float!
+    stock_free_from: Float!
+    contract: MycaPartnerOrderContract!
+}
+
+type MycaPartnerOrderStockTier {
+    min_qty: Int!
+    discount: Float!
+}
+
+type MycaPartnerOrderContract {
+    dropship: Float
+    stock: Float
+}
+
+type MycaPartnerOrderCountry {
+    code: String!
+    name: String!
+}

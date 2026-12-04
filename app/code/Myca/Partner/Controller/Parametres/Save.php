@@ -36,11 +36,7 @@ class Save extends AbstractSave
     protected function save(PartnerInterface $partner, int $customerId): void
     {
         $submitted = (array) $this->request->getParam('notifications', []);
-        $values = [];
-        foreach (array_keys($this->notificationPreferences->getOptions()) as $code) {
-            $values[$code] = !empty($submitted[$code]);
-        }
-        $this->partnerResource->saveUserPreferences($customerId, $values);
+        $this->partnerResource->saveUserPreferences($customerId, $this->notificationPreferences->fromSubmitted($submitted));
         $this->messageManager->addSuccessMessage(__('Vos paramètres ont été enregistrés.'));
     }
 }

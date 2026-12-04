@@ -7,6 +7,7 @@
             <module name="Magento_Catalog"/>
             <module name="Myca_Partner"/>
             <module name="Myca_Dropship"/>
+            <module name="Magento_GraphQl"/>
         </sequence>
     </module>
 </config>

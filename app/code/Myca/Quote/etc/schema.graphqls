@@ -1,0 +1,100 @@
+# M30 — « Mes devis » pour le front Next.js. Toutes les opérations exigent un jeton client (sinon erreur
+# « graphql-authorization ») et ne portent que sur les devis de ce client. Données prêtes à afficher : libellés
+# traduits, statuts avec teinte, montants et dates formatés par Magento (règles métier dans Myca\Quote).
+
+type Query {
+    mycaQuotes(
+        filter: String @doc(description: "tous (défaut), en-attente, acceptes, refuses, brouillons")
+        search: String @doc(description: "N° de devis, nom ou SKU d'un article")
+        selected: Int @doc(description: "Devis à détailler ; défaut : le premier devis affiché")
+    ): MycaQuotes! @resolver(class: "Myca\\Quote\\Model\\Resolver\\Quotes") @doc(description: "Devis du client connecté")
+    mycaQuotePdf(id: Int!): MycaQuotePdf! @resolver(class: "Myca\\Quote\\Model\\Resolver\\QuotePdf") @doc(description: "PDF figé de la dernière proposition (base64)")
+}
+
+type Mutation {
+    mycaQuoteAction(
+        id: Int!
+        action: String! @doc(description: "envoyer, accepter, refuser, annuler ou commander")
+        message: String
+    ): MycaQuoteResult! @resolver(class: "Myca\\Quote\\Model\\Resolver\\QuoteAction") @doc(description: "Action du client sur son devis ; « commander » remplace le panier du client par les articles du devis")
+    mycaRequestQuote(
+        note: String @doc(description: "Votre besoin (personnalisation, délai…), 2 000 caractères au plus")
+        send: Boolean! @doc(description: "true : demande envoyée ; false : brouillon")
+    ): MycaQuoteResult! @resolver(class: "Myca\\Quote\\Model\\Resolver\\RequestQuote") @doc(description: "Demande de devis à partir du panier du client connecté (le panier n'est pas vidé)")
+}
+
+type MycaQuotes {
+    filter: String! @doc(description: "Filtre appliqué")
+    search: String!
+    total_count: Int! @doc(description: "Nombre total de devis du client, tous filtres confondus")
+    kpis: [MycaQuoteKpi!]!
+    items: [MycaQuoteSummary!]! @doc(description: "Devis correspondant au filtre et à la recherche")
+    selected: MycaQuoteDetail
+}
+
+type MycaQuoteKpi {
+    code: String!
+    label: String!
+    count: Int!
+}
+
+type MycaQuoteStatus {
+    code: String!
+    label: String!
+    tone: String! @doc(description: "success, warning, danger, info, neutral")
+}
+
+type MycaQuoteSummary {
+    id: Int!
+    increment_id: String!
+    created_at: String!
+    created_label: String!
+    summary: String! @doc(description: "« 50 pièces · Polo Hidalgo +1 »")
+    priced: Boolean!
+    subtotal_excl_tax: String @doc(description: "Formaté ; null tant que le devis n'est pas chiffré")
+    tax_amount: String
+    grand_total: String
+    status: MycaQuoteStatus!
+    valid_until_label: String! @doc(description: "Date de validité formatée, ou « — »")
+    has_pdf: Boolean!
+}
+
+type MycaQuoteDetail {
+    quote: MycaQuoteSummary!
+    image_url: String @doc(description: "Vignette du premier article")
+    order_increment_id: String
+    proposal_note: String
+    items: [MycaQuoteItem!]!
+    steps: [MycaQuoteStep!]!
+    actions: [MycaQuoteAction!]!
+}
+
+type MycaQuoteItem {
+    name: String!
+    sku: String!
+    qty: Float!
+    unit_price: String! @doc(description: "PU TTC formaté, ou « — »")
+    row_total: String!
+}
+
+type MycaQuoteStep {
+    label: String!
+    date_label: String @doc(description: "Date et heure formatées ; null si l'étape est à venir")
+    done: Boolean!
+}
+
+type MycaQuoteAction {
+    code: String!
+    label: String!
+}
+
+type MycaQuotePdf {
+    filename: String!
+    content_base64: String!
+}
+
+type MycaQuoteResult {
+    success: Boolean!
+    message: String!
+    quote_id: Int
+}

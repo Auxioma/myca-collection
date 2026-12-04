@@ -1,0 +1,62 @@
+# M50 — passeports du vêtement pour le front Next.js.
+# - mycaPassport : page publique (QR code), sans donnée personnelle ni effet de bord : peut être mise en cache.
+# - mycaRecordPassportScan : compte la consultation (empreinte anonyme de l'adresse IP, X-Forwarded-For) et
+#   renvoie l'alerte de consultations inhabituelles ; à appeler à chaque affichage, jamais mis en cache.
+# - « Mes passeports MYCA » : jeton client obligatoire (sinon « graphql-authorization »).
+
+type Query {
+    mycaPassport(token: String! @doc(description: "Identifiant du QR code ou numéro saisi (MYCA-XXXX-…)")): MycaPassportPage @resolver(class: "Myca\\Passport\\Model\\Resolver\\Passport") @doc(description: "Passeport public ; null si inconnu")
+    mycaMyPassports: [MycaOwnedPassport!]! @resolver(class: "Myca\\Passport\\Model\\Resolver\\MyPassports") @doc(description: "Passeports enregistrés par le client connecté")
+}
+
+type Mutation {
+    mycaRecordPassportScan(token: String!): MycaPassportScan @resolver(class: "Myca\\Passport\\Model\\Resolver\\RecordScan") @doc(description: "Compte une consultation de la page publique ; null si le passeport est inconnu")
+    mycaClaimPassport(code: String!): MycaPassportResult! @resolver(class: "Myca\\Passport\\Model\\Resolver\\Claim") @doc(description: "« Ajouter à mes passeports »")
+    mycaReleasePassport(id: Int!): MycaPassportResult! @resolver(class: "Myca\\Passport\\Model\\Resolver\\Release") @doc(description: "« Retirer de ma liste » (le passeport n'est pas modifié)")
+}
+
+type MycaPassportPage {
+    token: String!
+    number: String! @doc(description: "MYCA-XXXX-XXXX-XXXX-XXXX-XXXX")
+    active: Boolean!
+    revoked_at_label: String
+    revoked_reason: String
+    replaced_by_token: String @doc(description: "Passeport de remplacement : le front redirige vers /passeport/TOKEN?remplace=1")
+    model_name: String! @doc(description: "Nom du produit, ou « Vêtement MYCA »")
+    collection: String
+    product_url_key: String
+    image_url: String
+    has_materials: Boolean!
+    rows: [MycaPassportRow!]!
+    certificate: Boolean! @doc(description: "Certificat d'authenticité affichable")
+    qr_svg: String! @doc(description: "QR code SVG pointant vers l'adresse publique du passeport")
+    public_url: String!
+}
+
+type MycaPassportRow {
+    key: String!
+    label: String!
+    value: String @doc(description: "null tant que la donnée est en cours de validation")
+    status: String! @doc(description: "certified, declared, pending")
+    status_label: String!
+}
+
+type MycaPassportScan {
+    suspicious: Boolean! @doc(description: "Consultations inhabituelles ces dernières 24 heures")
+}
+
+type MycaOwnedPassport {
+    id: Int!
+    token: String!
+    title: String!
+    lot_label: String!
+    active: Boolean!
+    status_label: String!
+    image_url: String
+}
+
+type MycaPassportResult {
+    success: Boolean!
+    message: String!
+    token: String
+}
