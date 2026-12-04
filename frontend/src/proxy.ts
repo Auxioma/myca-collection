@@ -37,9 +37,13 @@ export const config = {
     "/wishlist/:path*",
     "/newsletter/:path*",
     "/review/customer/:path*",
+    "/retours",
+    "/retours/demande",
+    "/retours/voir",
     "/partenaire/:path*",
     "/devis/:path*",
     "/fidelite/:path*",
     "/passeport/mes/:path*",
+    "/stripe/customer/:path*",
   ],
 };

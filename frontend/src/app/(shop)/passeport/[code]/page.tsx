@@ -11,7 +11,6 @@ import {
 } from "@/lib/passport";
 import { claimFromPassportPage } from "@/app/actions/passport";
 import { Icon } from "@/components/icon";
-import { ExtraIcon } from "@/components/passport/extra-icons";
 import { PassportView } from "@/components/passport/passport-view";
 import { btnSecondary } from "@/components/quote/myca-ui";
 
@@ -42,7 +41,7 @@ async function ScanNotice({
       className="flex gap-2 rounded-md bg-warning-bg p-3 text-[13px] leading-[18px] text-warning"
       role="status"
     >
-      <ExtraIcon name="alert" size={18} className="mt-0.5 shrink-0" />
+      <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
       <span>
         Ce passeport a été consulté par un nombre inhabituel de personnes ces
         dernières 24 heures. Si vous doutez de l’origine de votre vêtement,
@@ -63,7 +62,7 @@ async function ReplacedNotice({
       className="flex gap-2 rounded-md bg-info-bg p-3 text-[13px] leading-[18px] text-info"
       role="status"
     >
-      <ExtraIcon name="info" size={18} className="mt-0.5 shrink-0" />
+      <Icon name="info" size={18} className="mt-0.5 shrink-0" />
       <span>
         L’étiquette scannée a été remplacée : voici le passeport à jour de ce
         vêtement.

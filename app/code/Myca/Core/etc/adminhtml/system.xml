@@ -18,6 +18,14 @@
                     <can_be_empty>1</can_be_empty>
                 </field>
             </group>
+            <group id="headless" translate="label" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Front headless (Next.js)</label>
+                <field id="front_url" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>URL du front</label>
+                    <comment>Ex. https://www.myca.fr. Si renseignée, le lien « nouveau mot de passe » des e-mails renvoie vers le front. Vide : pages Magento.</comment>
+                    <validate>validate-url</validate>
+                </field>
+            </group>
         </section>
         <section id="myca_site" translate="label" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1">
             <label>Site public</label>

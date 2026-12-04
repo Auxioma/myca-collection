@@ -47,6 +47,10 @@ async function OrderDetail({ params }: Props) {
             <Icon name="chevron-left" size={16} />
             Toutes mes commandes
           </Link>
+          <Link href={`/retours/demande?numero=${encodeURIComponent(order.number)}`} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent-text hover:underline">
+            <Icon name="rotate-ccw" size={16} />
+            Demander un retour
+          </Link>
           <span className="ms-auto"><StatusBadge status={order.status} /></span>
         </div>
 

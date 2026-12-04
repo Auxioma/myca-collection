@@ -6,6 +6,7 @@ namespace Myca\Shipping\ViewModel;
 
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Magento\Quote\Model\Quote;
 use Myca\Shipping\Model\Config;
 use Myca\Shipping\Model\FreeRelayThreshold;
 
@@ -26,7 +27,16 @@ class FreeRelayProgress implements ArgumentInterface
      */
     public function get(): array
     {
-        $quote = $this->checkoutSession->getQuote();
+        return $this->forQuote($this->checkoutSession->getQuote());
+    }
+
+    /**
+     * Même calcul pour un panier donné (panier du front headless, lu par GraphQL).
+     *
+     * @return array{threshold: float, eligible: float, remaining: float, reached: bool, percent: int}
+     */
+    public function forQuote(Quote $quote): array
+    {
         $storeId = (int) $quote->getStoreId();
         $eligible = $this->threshold->getEligibleAmount($quote->getAllItems());
         $limit = $this->config->getFreeRelayThreshold($storeId);

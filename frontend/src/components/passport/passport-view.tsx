@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/icon";
 import { productHref } from "@/lib/catalog";
 import type { PassportRow, PublicPassport } from "@/lib/passport";
-import { ExtraIcon, type ExtraIconName } from "./extra-icons";
 
 /**
  * Page publique du passeport du vêtement (Myca_Passport::passport.phtml) : en-tête, onglets produit, carte passeport,
@@ -10,16 +9,10 @@ import { ExtraIcon, type ExtraIconName } from "./extra-icons";
  * à la requête (alerte de consultations, étiquette remplacée, bouton d'ajout) arrivent par les props `slots`.
  */
 
-const ROW_ICONS: Record<string, IconName | ExtraIconName> = {
+const ROW_ICONS: Record<string, IconName> = {
   model: "star", variant: "tag", collection: "globe", model_reference: "qr", cut: "shirt",
   material: "layers", grammage: "chart", manufactured_on: "calendar", origin: "map-pin", serial: "key",
 };
-
-const EXTRA = new Set<string>(["tag", "globe", "calendar", "key", "feather", "shield-check", "award", "info", "alert", "refresh"]);
-
-function AnyIcon({ name, size, className }: { name: IconName | ExtraIconName; size: number; className?: string }) {
-  return EXTRA.has(name) ? <ExtraIcon name={name as ExtraIconName} size={size} className={className} /> : <Icon name={name as IconName} size={size} className={className} />;
-}
 
 const STATUS_STYLES: Record<PassportRow["status"], string> = {
   certified: "text-success",
@@ -27,7 +20,7 @@ const STATUS_STYLES: Record<PassportRow["status"], string> = {
   pending: "text-warning",
 };
 
-const TILES: [IconName | ExtraIconName, string, string][] = [
+const TILES: [IconName, string, string][] = [
   ["crown", "Création originale", "MYCA®"],
   ["award", "Qualité", "premium"],
   ["layers", "Finitions", "soignées"],
@@ -107,7 +100,7 @@ export function PassportView({
 
       {!p.active && (
         <p className="flex gap-2 rounded-md bg-danger-bg p-3 text-[13px] leading-[18px] text-danger" role="alert">
-          <ExtraIcon name="alert" size={18} className="mt-0.5 shrink-0" />
+          <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
           <span>
             <strong>Ce passeport a été révoqué le {p.revoked_at_label}.</strong>{" "}
             Motif : {p.revoked_reason}. Il ne garantit plus l’authenticité de ce vêtement ; contactez MYCA en cas de doute.
@@ -120,7 +113,7 @@ export function PassportView({
         <section className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-card" aria-labelledby="myca-passport-title">
           <div className="flex items-center gap-4 bg-navy-900 px-5 py-4 text-white">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-md border-2 border-gold-400 text-gold-400 sm:size-14">
-              <ExtraIcon name="globe" size={28} />
+              <Icon name="globe" size={28} />
             </span>
             <h2 id="myca-passport-title" className="grow font-sans text-lg leading-6 font-bold tracking-wide uppercase sm:text-2xl sm:leading-7">
               Passeport<br />du vêtement
@@ -138,7 +131,7 @@ export function PassportView({
               {p.rows.map((row) => (
                 <div key={row.key} className="grid grid-cols-[minmax(0,128px)_minmax(0,1fr)] gap-x-4 py-2 sm:grid-cols-[minmax(0,175px)_minmax(0,1fr)]">
                   <dt className="flex items-center gap-2.5 font-semibold text-navy-900">
-                    <AnyIcon name={ROW_ICONS[row.key] ?? "check"} size={18} className="shrink-0 text-navy-900" />
+                    <Icon name={ROW_ICONS[row.key] ?? "check"} size={18} className="shrink-0 text-navy-900" />
                     {row.label}
                   </dt>
                   <dd className="relative flex flex-col [overflow-wrap:anywhere] before:absolute before:-ms-3 before:text-fg-secondary before:content-[':']">
@@ -206,14 +199,14 @@ export function PassportView({
       </div>
 
       <p className="flex gap-2 rounded-md bg-warning-bg p-3 text-xs leading-4 text-warning">
-        <ExtraIcon name="alert" size={16} className="mt-px shrink-0" />
+        <Icon name="alert" size={16} className="mt-px shrink-0" />
         <span>Le certificat d’authenticité MYCA ne remplace pas une certification réglementaire (étiquetage textile, sécurité des produits).</span>
       </p>
 
       <ul className="grid grid-cols-2 gap-y-4 rounded-xl border border-line bg-surface p-4 shadow-card sm:grid-cols-3 lg:grid-cols-5 lg:py-5">
         {TILES.map(([icon, title, subtitle], i) => (
           <li key={title} className={`flex items-center justify-center gap-3 px-3 ${i > 0 ? "lg:border-s lg:border-line" : ""}`}>
-            <AnyIcon name={icon} size={32} className="shrink-0 text-gold-700" />
+            <Icon name={icon} size={32} className="shrink-0 text-gold-700" />
             <span className="text-sm leading-5 font-semibold text-navy-900">{title}<br />{subtitle}</span>
           </li>
         ))}

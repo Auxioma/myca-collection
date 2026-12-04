@@ -10,24 +10,26 @@ import { logout } from "@/app/actions/auth";
 const LINKS: { href: string; label: string; icon: IconName; match?: RegExp }[] = [
   { href: "/customer/account", label: "Tableau de bord", icon: "home", match: /^\/customer\/account\/?$/ },
   { href: "/sales/order/history", label: "Mes commandes", icon: "cart", match: /^\/sales\/order\// },
+  { href: "/retours", label: "Mes retours & SAV", icon: "rotate-ccw", match: /^\/retours(\/(demande|voir))?\/?$/ },
   { href: "/devis", label: "Mes devis", icon: "file" },
   { href: "/wishlist", label: "Mes favoris", icon: "heart" },
   { href: "/review/customer", label: "Mes avis & notes", icon: "star" },
   { href: "/passeport/mes", label: "Mes passeports MYCA", icon: "qr" },
   { href: "/customer/account/edit", label: "Mon profil", icon: "user" },
   { href: "/customer/address", label: "Mes adresses", icon: "map-pin" },
+  { href: "/stripe/customer/paymentmethods", label: "Mes moyens de paiement", icon: "card" },
   { href: "/fidelite", label: "Mon programme fidélité", icon: "gift" },
   { href: "/newsletter/manage", label: "Mes paramètres", icon: "settings" },
 ];
 
-export function AccountNav() {
+export function AccountNav({ loyalty = true }: { loyalty?: boolean }) {
   const { pathname } = useUi();
   const [open, setOpen] = useState(false);
   const isCurrent = (l: (typeof LINKS)[number]) =>
     l.match ? l.match.test(pathname) : pathname === l.href || pathname.startsWith(`${l.href}/`);
 
   return (
-    <nav aria-label="Mon Espace Client" className="flex flex-col rounded-lg bg-sidebar p-3 text-white lg:min-h-full lg:py-4">
+    <nav aria-label="Mon Espace Client" className="flex flex-col rounded-lg bg-sidebar p-3 text-white lg:self-start lg:py-4">
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -40,7 +42,7 @@ export function AccountNav() {
         <Icon name="chevron-down" size={18} className={`shrink-0 transition-transform lg:hidden ${open ? "rotate-180" : ""}`} />
       </button>
       <ul id="account-links" className={`mt-3 flex-col gap-0.5 lg:flex ${open ? "flex" : "hidden"}`}>
-        {LINKS.map((l) => {
+        {LINKS.filter((l) => loyalty || l.href !== "/fidelite").map((l) => {
           const current = isCurrent(l);
           return (
             <li key={l.href}>

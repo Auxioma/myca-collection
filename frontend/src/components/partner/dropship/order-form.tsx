@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Icon, type IconName } from "@/components/icon";
-import { ExtraIcon, type ExtraIconName } from "@/components/partner/sales/extra-icons";
 import {
   badge, badgeTone, bodyS, bodySStrong, btnPrimary, btnSecondary, caption, card, cardTitle, field, fieldLabel,
 } from "@/components/partner/sales/ui";
@@ -39,7 +38,7 @@ const EMPTY_RECIPIENT: Recipient = { firstname: "", lastname: "", street: "", po
 
 const sectionCls = `${card} p-4 shadow-card`;
 const titleIcon = (name: IconName) => <Icon name={name} size={18} className="text-accent" />;
-const titleExtra = (name: ExtraIconName) => <ExtraIcon name={name} size={18} className="text-accent" />;
+const titleExtra = (name: IconName) => <Icon name={name} size={18} className="text-accent" />;
 
 type Message = { type: "success" | "error"; text: string } | null;
 
@@ -439,11 +438,11 @@ export function OrderForm({ data }: { data: OrderFormData }) {
       <ul className={`grid gap-3 sm:grid-cols-2 xl:grid-cols-4 ${state.lines.length ? "mb-16 lg:mb-0" : ""}`}>
         <Condition icon={<Icon name="box" size={20} className="shrink-0 text-accent" />} title="Minimum de commande"
           text={conditions.stock_minimum > 0 ? `Achat de stock : ${conditions.stock_minimum} pcs par modèle et par couleur` : "Aucun minimum de commande"} />
-        <Condition icon={<ExtraIcon name="tag" size={20} className="shrink-0 text-accent" />} title="Tarifs partenaire"
+        <Condition icon={<Icon name="tag" size={20} className="shrink-0 text-accent" />} title="Tarifs partenaire"
           text="Remise sur le prix public conseillé, selon le mode, vos volumes et votre contrat." />
         <Condition icon={<Icon name="truck" size={20} className="shrink-0 text-accent" />} title="Livraison professionnelle"
           text={`Dropshipping : ${money(conditions.dropship_shipping)} · Stock : ${money(conditions.stock_shipping)}${conditions.stock_free_from > 0 ? ` (offerte dès ${money(conditions.stock_free_from)})` : ""}`} />
-        <Condition icon={<ExtraIcon name="shield-check" size={20} className="shrink-0 text-accent" />} title="Contrôle qualité"
+        <Condition icon={<Icon name="shield-check" size={20} className="shrink-0 text-accent" />} title="Contrôle qualité"
           text="Chaque lot est contrôlé à réception avant d’être vendu." />
       </ul>
     </div>

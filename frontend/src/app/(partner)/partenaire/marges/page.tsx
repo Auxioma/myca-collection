@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icon";
 import { Kpis, PartnerBanner } from "@/components/partner/partner-ui";
-import { ExtraIcon } from "@/components/partner/sales/extra-icons";
 import { PeriodSelect } from "@/components/partner/sales/period-select";
 import { ProductsTable } from "@/components/partner/sales/products-table";
 import { DeclareSaleForm, SalePricesForm } from "@/components/partner/sales/sales-forms";
@@ -64,12 +63,12 @@ function Overview({ m }: { m: Margins }) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,575fr)_minmax(0,358fr)_minmax(0,298fr)]">
         <section className={section} aria-labelledby="myca-margins-top">
           <h2 id="myca-margins-top" className={cardTitle}>
-            <ExtraIcon name="trophy" size={18} className="text-accent-text" />Top ventes <span className="font-normal text-fg-secondary">({m.period_label})</span>
+            <Icon name="trophy" size={18} className="text-accent-text" />Top ventes <span className="font-normal text-fg-secondary">({m.period_label})</span>
           </h2>
           <ProductsTable products={m.products.slice(0, 5)} />
         </section>
         <section className={section} aria-labelledby="myca-margins-kpis">
-          <h2 id="myca-margins-kpis" className={cardTitle}><ExtraIcon name="target" size={18} className="text-accent-text" />Indicateurs de rentabilité</h2>
+          <h2 id="myca-margins-kpis" className={cardTitle}><Icon name="target" size={18} className="text-accent-text" />Indicateurs de rentabilité</h2>
           <dl className={`flex flex-col divide-y divide-line ${bodyS}`}>
             {(
               [
@@ -222,7 +221,7 @@ async function MarginsContent({ searchParams }: PageProps<"/partenaire/marges">)
       {view === "prix" && <Prices m={m} />}
 
       <p className={`flex gap-2 rounded-md bg-warning-bg p-3 ${caption} text-warning`}>
-        <ExtraIcon name="alert" size={16} className="mt-px shrink-0" />
+        <Icon name="alert" size={16} className="mt-px shrink-0" />
         <span>
           Le chiffre d’affaires provient des prix de vente déclarés par la boutique (commandes en dropshipping). La marge affichée est une
           estimation après prix MYCA et frais de port — ce n’est ni la marge MYCA ni un bénéfice net certain.

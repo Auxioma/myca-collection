@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import { customerGql } from "./auth";
+import { customerGql, getToken } from "./auth";
 import { gql } from "./magento";
 import type { Money } from "./catalog";
 
@@ -84,7 +84,7 @@ export type Profile = {
 
 const ADDRESS = `id firstname lastname company street city postcode country_code telephone default_shipping default_billing`;
 const ORDER_ADDRESS = `firstname lastname company street city postcode country_code telephone`;
-const ORDER_SUMMARY = `number order_date status total { grand_total { value currency } } items { product_name quantity_ordered }`;
+const ORDER_SUMMARY = `number order_date: created_at status total { grand_total { value currency } } items { product_name quantity_ordered }`;
 const WISHLIST_ITEM = `id product { __typename uid name sku url_key small_image { url } price_range { minimum_price { final_price { value currency } } } }`;
 const SORT_DESC = `sort: { sort_field: CREATED_AT, sort_direction: DESC }`;
 
@@ -130,7 +130,7 @@ export async function getOrder(number: string): Promise<Order | null> {
       customer {
         orders(filter: { number: { eq: $number } }) {
           items {
-            number order_date status shipping_method payment_methods { name }
+            number order_date: created_at status shipping_method payment_methods { name }
             items {
               product_name product_sku product_url_key quantity_ordered
               product_sale_price { value currency } selected_options { label value }
@@ -195,9 +195,77 @@ export function orderStatusTone(status: string): "success" | "warning" | "danger
   return "neutral";
 }
 
-/** Date Magento « 19/05/2026 15:23:00 » → « 19 mai 2026 ». */
+/**
+ * Date de commande : on lit created_at (UTC, « 2026-11-25 17:25:04 ») car order_date de Magento est faussé
+ * par la locale fr (jour/mois mal relus). Affichée en heure de Paris : « 25 novembre 2026 ».
+ */
 export function formatOrderDate(value: string) {
-  const m = value.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  const d = m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date(value.replace(" ", "T"));
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  const d = new Date(/^\d{4}-\d{2}-\d{2} /.test(value) ? `${value.replace(" ", "T")}Z` : value);
+  return Number.isNaN(d.getTime())
+    ? value
+    : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
+}
+
+export type AccountOrderStep = { code: string; label: string; date: string | null; state: "done" | "todo" };
+export type AccountOrder = {
+  number: string;
+  date: string;
+  grand_total: string;
+  status: { label: string; tone: "success" | "warning" | "info" | "neutral" | "danger" };
+  product_name: string | null;
+  items_label: string;
+  image_url: string | null;
+  can_track: boolean;
+  steps: AccountOrderStep[];
+};
+export type AccountOverview = {
+  group_label: string;
+  orders_count: number;
+  orders_in_progress: number;
+  last_order: AccountOrder | null;
+  recent_orders: AccountOrder[];
+};
+
+const ACCOUNT_ORDER = `number date grand_total status { label tone } product_name items_label image_url can_track steps { code label date state }`;
+
+/**
+ * Tableau de bord (Myca_Core, mycaAccountOverview) : statut (groupe client), dernière commande avec ses étapes
+ * de suivi et commandes des 30 derniers jours, calculés par les ViewModels de la page Hyvä.
+ */
+export async function getAccountOverview(): Promise<AccountOverview> {
+  const data = await customerGql<{ mycaAccountOverview: AccountOverview }>(`{
+    mycaAccountOverview {
+      group_label orders_count orders_in_progress
+      last_order { ${ACCOUNT_ORDER} }
+      recent_orders(days: 30, limit: 5) { ${ACCOUNT_ORDER} }
+    }
+  }`);
+  return data.mycaAccountOverview;
+}
+
+/**
+ * Nom et statut du client pour l'en-tête de l'espace client. Requête légère, sans redirection :
+ * jeton absent ou expiré → null (la page elle-même renvoie vers la connexion).
+ */
+export async function getAccountIdentity(): Promise<{ name: string; group_label: string } | null> {
+  const token = await getToken();
+  if (!token) return null;
+  try {
+    const data = await gql<{ mycaAccountOverview: { customer_name: string; group_label: string } }>(
+      `{ mycaAccountOverview { customer_name group_label } }`,
+      { token, strict: true },
+    );
+    return { name: data.mycaAccountOverview.customer_name, group_label: data.mycaAccountOverview.group_label };
+  } catch {
+    return null;
+  }
+}
+
+/** Date ISO (UTC) → « 25 nov. 2026 » (medium) ou « 25/11/2026 » (short), fuseau du site. */
+export function formatIsoDate(value: string, style: "medium" | "short" = "short") {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return style === "short"
+    ? d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Paris" })
+    : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
 }

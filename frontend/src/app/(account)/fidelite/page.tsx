@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { getLoyaltyProgram } from "@/lib/loyalty";
 import { AccountBanner, AccountSkeleton, EmptyState } from "@/components/account/account-ui";
 import { Icon } from "@/components/icon";
-import { ExtraIcon } from "@/components/passport/extra-icons";
 import { RewardList } from "@/components/loyalty/reward-list";
 import { btnPrimary, card, cardTitle } from "@/components/quote/myca-ui";
 
@@ -33,10 +32,10 @@ async function Program({ searchParams }: PageProps<"/fidelite">) {
   const earn: { icon: React.ReactNode; title: string; text: string }[] = [
     { icon: <Icon name="cart" size={18} className="mt-0.5 shrink-0 text-fg" />, title: "Vos achats sur la boutique", text: `1 € dépensé (montant éligible, après remise, hors livraison) = ${p.points_per_euro_label}` },
     { icon: <Icon name="clock" size={18} className="mt-0.5 shrink-0 text-fg" />, title: "Quand sont-ils utilisables ?", text: "Vos points restent en attente jusqu’à la fin du délai de retour de votre commande livrée, puis deviennent utilisables." },
-    { icon: <ExtraIcon name="refresh" size={18} className="mt-0.5 shrink-0 text-fg" />, title: "En cas de retour", text: "Les points des seuls articles remboursés sont retirés." },
+    { icon: <Icon name="refresh" size={18} className="mt-0.5 shrink-0 text-fg" />, title: "En cas de retour", text: "Les points des seuls articles remboursés sont retirés." },
   ];
   if (p.expiry_months > 0) {
-    earn.push({ icon: <ExtraIcon name="alert" size={18} className="mt-0.5 shrink-0 text-fg" />, title: "Validité", text: `Vos points expirent après ${p.expiry_months} mois sans achat.` });
+    earn.push({ icon: <Icon name="alert" size={18} className="mt-0.5 shrink-0 text-fg" />, title: "Validité", text: `Vos points expirent après ${p.expiry_months} mois sans achat.` });
   }
 
   return (
@@ -51,7 +50,7 @@ async function Program({ searchParams }: PageProps<"/fidelite">) {
           </span>
         </div>
         <div className={`${card} flex items-center gap-3 p-4 shadow-card`}>
-          <ExtraIcon name="award" size={28} className="shrink-0 text-icon-kpi" />
+          <Icon name="award" size={28} className="shrink-0 text-icon-kpi" />
           <span className="flex flex-col">
             <span className={`${caption} font-semibold text-fg-secondary`}>Ma prochaine récompense</span>
             {p.next_reward ? (
@@ -111,7 +110,7 @@ async function Program({ searchParams }: PageProps<"/fidelite">) {
       <div className="grid gap-4 xl:grid-cols-3">
         <section className={`${card} p-4`} aria-labelledby="myca-loyalty-earn">
           <h2 id="myca-loyalty-earn" className={cardTitle}>
-            <ExtraIcon name="info" size={18} />
+            <Icon name="info" size={18} />
             Comment gagner des points ?
           </h2>
           <ul className="flex flex-col divide-y divide-line">
@@ -212,7 +211,7 @@ async function Program({ searchParams }: PageProps<"/fidelite">) {
       </section>
 
       <p className="flex gap-2 rounded-md bg-warning-bg p-3 text-xs leading-4 text-warning">
-        <ExtraIcon name="alert" size={16} className="mt-px shrink-0" />
+        <Icon name="alert" size={16} className="mt-px shrink-0" />
         <span>Points crédités uniquement sur le montant éligible, retirés au prorata en cas de remboursement, sans double attribution. Le règlement du programme figure dans nos CGV.</span>
       </p>
     </div>

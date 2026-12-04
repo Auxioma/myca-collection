@@ -186,12 +186,17 @@
   }
 }
 
-/* Place réservée à la barre de navigation mobile (< 1024 px). */
+/*
+ * Place réservée à la barre de navigation mobile (< 1024 px), seulement dans les coques qui l'affichent
+ * (site public, espace client ; pas l'espace partenaire, comme dans Hyvä). Portée par la coque et non par
+ * body:has(...) : Next garde les routes quittées montées mais masquées (Activity), leur barre resterait comptée.
+ */
 :root {
-  --myca-bottom-nav-h: calc(64px + env(safe-area-inset-bottom));
+  --myca-bottom-nav-h: 0px;
 }
 @media (width < 64rem) {
-  body {
+  .myca-with-bottom-nav {
+    --myca-bottom-nav-h: calc(64px + env(safe-area-inset-bottom));
     padding-bottom: var(--myca-bottom-nav-h);
   }
 }

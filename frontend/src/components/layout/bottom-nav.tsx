@@ -19,7 +19,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigation principale"
-      className="fixed inset-x-0 bottom-0 z-40 flex h-[var(--myca-bottom-nav-h)] border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="myca-bottom-nav fixed inset-x-0 bottom-0 z-40 flex h-[var(--myca-bottom-nav-h)] border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       <Link href="/" className={item} aria-current={pathname === "/" ? "page" : undefined}>
         <Icon name="home" />

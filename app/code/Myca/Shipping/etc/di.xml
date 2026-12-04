@@ -7,4 +7,10 @@
     <type name="Magento\Quote\Model\QuoteManagement">
         <plugin name="myca_shipping_block_unserved_destination" type="Myca\Shipping\Plugin\BlockUnservedDestination"/>
     </type>
+    <!-- Session chargée à la demande : le ViewModel sert aussi au résolveur GraphQL Cart.myca_free_relay. -->
+    <type name="Myca\Shipping\ViewModel\FreeRelayProgress">
+        <arguments>
+            <argument name="checkoutSession" xsi:type="object">Magento\Checkout\Model\Session\Proxy</argument>
+        </arguments>
+    </type>
 </config>

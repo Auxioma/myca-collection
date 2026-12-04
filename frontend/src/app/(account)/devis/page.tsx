@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { getQuotes, type QuoteSummary } from "@/lib/quote";
 import { AccountBanner, AccountSkeleton } from "@/components/account/account-ui";
 import { Icon, type IconName } from "@/components/icon";
-import { ExtraIcon } from "@/components/passport/extra-icons";
 import { QuoteActions } from "@/components/quote/quote-actions";
 import { Badge, btnPrimary, btnSecondary, card, cardTitle, field } from "@/components/quote/myca-ui";
 
@@ -82,7 +81,7 @@ async function Quotes({ searchParams }: PageProps<"/devis">) {
                 aria-current={current ? "page" : undefined}
                 className={`${card} flex h-full items-center gap-3 p-4 shadow-card hover:border-line-strong ${current ? "border-accent!" : ""}`}
               >
-                {icon === "alert" ? <ExtraIcon name="alert" size={26} className="shrink-0 text-icon-kpi" /> : <Icon name={icon} size={26} className="shrink-0 text-icon-kpi" />}
+                {icon === "alert" ? <Icon name="alert" size={26} className="shrink-0 text-icon-kpi" /> : <Icon name={icon} size={26} className="shrink-0 text-icon-kpi" />}
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-xs leading-4 font-semibold text-fg-secondary">{kpi.label}</span>
                   <span className="text-[22px] leading-7 font-bold text-fg">{kpi.count}</span>
@@ -251,7 +250,7 @@ async function Quotes({ searchParams }: PageProps<"/devis">) {
       )}
 
       <p className="flex gap-2 rounded-md bg-info-bg p-3 text-xs leading-4 text-info">
-        <ExtraIcon name="info" size={16} className="mt-px shrink-0" />
+        <Icon name="info" size={16} className="mt-px shrink-0" />
         <span>Acceptation d’un devis ≠ facture : aucune facturation avant la commande et son paiement. Version PDF figée et datée ; validité affichée.</span>
       </p>
     </div>

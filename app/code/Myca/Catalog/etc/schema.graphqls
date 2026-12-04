@@ -22,3 +22,10 @@ type Query {
         @doc(description: "SKU des produits d'une sélection de l'accueil (à charger ensuite avec products).")
         @cache(cacheable: false)
 }
+
+# Alerte « Plus que N en stock » des lignes du panier (même règle que le panier Hyvä : ViewModel StockLevel).
+interface CartItemInterface {
+    myca_low_stock_qty: Int
+        @resolver(class: "Myca\\Catalog\\Model\\Resolver\\CartItemLowStock")
+        @doc(description: "Quantité vendable restante si elle est faible (1 à 3), sinon null.")
+}

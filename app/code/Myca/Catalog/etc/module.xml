@@ -10,6 +10,7 @@
             <module name="Magento_Swatches"/>
             <module name="Magento_ConfigurableProduct"/>
             <module name="Magento_InventorySalesApi"/>
+            <module name="Magento_QuoteGraphQl"/>
             <module name="Myca_Core"/>
         </sequence>
     </module>

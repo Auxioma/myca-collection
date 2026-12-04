@@ -1,8 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Header } from "@/components/layout/header";
-import { Footer } from "@/components/layout/footer";
-import { BottomNav } from "@/components/layout/bottom-nav";
 import { Suspense } from "react";
 import { PathnameSync, UiProvider } from "@/components/layout/ui-store";
 import "./globals.css";
@@ -40,6 +37,10 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/**
+ * Racine : polices, métadonnées et état d'interface. Chaque espace a son habillage dans son groupe de routes :
+ * (shop) site public, (account) espace client, (partner) espace partenaire.
+ */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={`${inter.variable} ${fraunces.variable} ${playfair.variable}`}>
@@ -51,12 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3">
             Aller au contenu
           </a>
-          <Header />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <Footer />
-          <BottomNav />
+          {children}
         </UiProvider>
       </body>
     </html>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icon";
-import { orderStatusTone } from "@/lib/account";
+import { formatIsoDate, orderStatusTone, type AccountOrderStep } from "@/lib/account";
 
 /** Bandeau des pages de l'espace client (Figma « Bandeau/Client B2C »). */
 export function AccountBanner({ title = "Mon Espace Client", subtitle }: { title?: string; subtitle?: string }) {
@@ -12,7 +12,7 @@ export function AccountBanner({ title = "Mon Espace Client", subtitle }: { title
         <span className="absolute inset-y-0 right-0 w-[140px] bg-gradient-to-r from-transparent to-hero" />
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-5 md:p-0">
-        <h1 className="font-display text-[26px] leading-8 font-semibold md:text-[30px] md:leading-9">{title}</h1>
+        <h1 className="font-display text-xl leading-7 font-semibold md:text-2xl md:leading-[30px]">{title}</h1>
         {subtitle && <p className="text-[15px] text-white/90">{subtitle}</p>}
       </div>
       <div className="hidden shrink-0 flex-col items-center lg:flex" aria-hidden="true">
@@ -37,9 +37,9 @@ export function Card({ title, icon, aside, children, className = "" }: {
   className?: string;
 }) {
   return (
-    <section className={`rounded-lg border border-line bg-white p-4 shadow-card md:p-5 ${className}`}>
+    <section className={`rounded-lg border border-line bg-surface p-4 ${className}`}>
       {title && (
-        <h2 className="mb-3 flex items-center gap-2 text-[15px] leading-5 font-semibold">
+        <h2 className="mb-3 flex items-center gap-2 font-sans text-[15px] leading-5 font-semibold text-fg">
           {icon && <Icon name={icon} size={18} />}
           {title}
           {aside && <span className="ms-auto">{aside}</span>}
@@ -63,6 +63,57 @@ export function StatusBadge({ status }: { status: string }) {
     <span className={`inline-flex shrink-0 items-center rounded-pill px-2.5 py-0.5 text-xs font-semibold ${TONES[orderStatusTone(status)]}`}>
       {status}
     </span>
+  );
+}
+
+/** Badge d'un statut déjà qualifié par Magento (OrderProgress : libellé + teinte). */
+export function ToneBadge({ label, tone }: { label: string; tone: string }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-pill px-2.5 py-0.5 text-xs font-semibold ${TONES[tone as keyof typeof TONES] ?? TONES.neutral}`}>
+      {label}
+    </span>
+  );
+}
+
+const STEP_ICONS: Record<string, IconName> = { validated: "check", preparation: "check", shipped: "truck", delivered: "home" };
+
+/**
+ * Suivi d'une commande en 4 étapes (Hyvä Magento_Sales::order/myca-tracking.phtml) : pastille validée en vert,
+ * à venir en gris, dates réelles uniquement.
+ */
+export function OrderSteps({ number, steps }: { number: string; steps: AccountOrderStep[] }) {
+  return (
+    <ol className="flex items-start" aria-label={`Suivi de la commande ${number}`}>
+      {steps.map((step, i) => {
+        const done = step.state === "done";
+        return [
+          i > 0 && (
+            <li key={`${step.code}-line`} className="w-3 shrink-0 pt-4 sm:w-6" aria-hidden="true">
+              <span className={`block h-[3px] rounded-[2px] ${done ? "bg-green-600" : "bg-gray-300"}`} />
+            </li>
+          ),
+          <li key={step.code} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
+            <span
+              className={`flex size-8 items-center justify-center rounded-pill ${
+                done ? "bg-green-600 text-white" : "border border-line-strong bg-surface-subtle text-fg-secondary"
+              }`}
+            >
+              <Icon name={done ? "check" : (STEP_ICONS[step.code] ?? "check")} size={16} />
+            </span>
+            <span className="text-[11px] leading-[14px] font-semibold text-fg sm:text-xs sm:leading-4">{step.label}</span>
+            <span className="text-xs leading-4 text-fg-muted">
+              {step.date ? (
+                formatIsoDate(step.date)
+              ) : (
+                <>
+                  <span className="sr-only">{done ? "terminée" : "à venir"}</span>—
+                </>
+              )}
+            </span>
+          </li>,
+        ];
+      })}
+    </ol>
   );
 }
 

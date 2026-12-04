@@ -1,0 +1,16 @@
+# Progression vers le point relais offert, exposée au panier du front Next.js (headless).
+# Même règle que le panier Hyvä (ViewModel FreeRelayProgress) : produits éligibles, après remise, hors livraison.
+
+type Cart {
+    myca_free_relay: MycaFreeRelayProgress
+        @resolver(class: "Myca\\Shipping\\Model\\Resolver\\FreeRelayProgress")
+        @doc(description: "Progression vers le point relais offert. Null si aucun seuil n'est configuré.")
+}
+
+type MycaFreeRelayProgress @doc(description: "Progression vers le point relais offert.") {
+    threshold: Float! @doc(description: "Seuil TTC à atteindre.")
+    eligible: Float! @doc(description: "Montant TTC des produits éligibles, remises déduites.")
+    remaining: Float! @doc(description: "Montant restant avant le relais offert.")
+    reached: Boolean! @doc(description: "Vrai si le seuil est atteint.")
+    percent: Int! @doc(description: "Avancement en pourcentage, de 0 à 100.")
+}

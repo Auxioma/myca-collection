@@ -28,7 +28,7 @@ export function PartnerNav({ header }: { header: React.ReactNode }) {
     l.exact ? pathname === l.href : pathname === l.href || pathname.startsWith(`${l.href}/`);
 
   return (
-    <nav aria-label="Espace partenaire" className="flex flex-col rounded-lg bg-sidebar p-3 text-white lg:min-h-full lg:py-4">
+    <nav aria-label="Espace partenaire" className="flex flex-col rounded-lg bg-sidebar p-3 text-white lg:self-start lg:py-4">
       <button
         type="button"
         onClick={() => setOpen(!open)}

@@ -7,7 +7,6 @@ namespace Myca\Core\ViewModel;
 use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Model\Product;
 use Magento\Customer\Api\GroupRepositoryInterface;
-use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Review\Model\ResourceModel\Review\CollectionFactory as ReviewCollectionFactory;
@@ -16,9 +15,11 @@ use Magento\Sales\Model\Order\Config as OrderConfig;
 use Magento\Sales\Model\ResourceModel\Order\CollectionFactoryInterface as OrderCollectionFactory;
 use Magento\Wishlist\Model\Item as WishlistItem;
 use Magento\Wishlist\Model\WishlistFactory;
+use Myca\Core\Model\CurrentCustomer;
 
 /**
  * Données de l'espace client (M28, M29) pour le client connecté : commandes, favoris, avis, statut.
+ * Le client vient de CurrentCustomer (session sur les pages Hyvä, jeton Bearer en GraphQL pour le front Next.js).
  */
 class AccountOverview implements ArgumentInterface
 {
@@ -26,7 +27,7 @@ class AccountOverview implements ArgumentInterface
     private ?array $orders = null;
 
     public function __construct(
-        private readonly CustomerSession $customerSession,
+        private readonly CurrentCustomer $currentCustomer,
         private readonly OrderCollectionFactory $orderCollectionFactory,
         private readonly OrderConfig $orderConfig,
         private readonly WishlistFactory $wishlistFactory,
@@ -39,12 +40,17 @@ class AccountOverview implements ArgumentInterface
 
     public function getCustomerName(): string
     {
-        return (string) $this->customerSession->getCustomer()->getName();
+        return $this->currentCustomer->getName();
     }
 
     public function getCustomerEmail(): string
     {
-        return (string) $this->customerSession->getCustomer()->getEmail();
+        return $this->currentCustomer->getEmail();
+    }
+
+    private function getCustomerId(): int
+    {
+        return (int) $this->currentCustomer->getId();
     }
 
     /**
@@ -52,8 +58,12 @@ class AccountOverview implements ArgumentInterface
      */
     public function getGroupLabel(): string
     {
+        $groupId = $this->currentCustomer->getGroupId();
+        if ($groupId === null) {
+            return '';
+        }
         try {
-            return (string) $this->groupRepository->getById((int) $this->customerSession->getCustomerGroupId())->getCode();
+            return (string) $this->groupRepository->getById($groupId)->getCode();
         } catch (LocalizedException) {
             return '';
         }
@@ -67,8 +77,11 @@ class AccountOverview implements ArgumentInterface
     public function getOrders(): array
     {
         if ($this->orders === null) {
+            if ($this->getCustomerId() === 0) {
+                return $this->orders = [];
+            }
             /** @var Order[] $items */
-            $items = $this->orderCollectionFactory->create((int) $this->customerSession->getCustomerId())
+            $items = $this->orderCollectionFactory->create($this->getCustomerId())
                 ->addFieldToFilter('status', ['in' => $this->orderConfig->getVisibleOnFrontStatuses()])
                 ->setOrder('created_at', 'desc')
                 ->getItems();
@@ -107,7 +120,7 @@ class AccountOverview implements ArgumentInterface
      */
     public function getWishlistItems(int $limit = 4): array
     {
-        $wishlist = $this->wishlistFactory->create()->loadByCustomerId((int) $this->customerSession->getCustomerId());
+        $wishlist = $this->wishlistFactory->create()->loadByCustomerId($this->getCustomerId());
         if (!$wishlist->getId()) {
             return [];
         }
@@ -119,7 +132,7 @@ class AccountOverview implements ArgumentInterface
 
     public function countWishlistItems(): int
     {
-        $wishlist = $this->wishlistFactory->create()->loadByCustomerId((int) $this->customerSession->getCustomerId());
+        $wishlist = $this->wishlistFactory->create()->loadByCustomerId($this->getCustomerId());
 
         return $wishlist->getId() ? (int) $wishlist->getItemsCount() : 0;
     }
@@ -127,7 +140,7 @@ class AccountOverview implements ArgumentInterface
     public function countReviews(): int
     {
         return $this->reviewCollectionFactory->create()
-            ->addCustomerFilter((int) $this->customerSession->getCustomerId())
+            ->addCustomerFilter($this->getCustomerId())
             ->getSize();
     }
 

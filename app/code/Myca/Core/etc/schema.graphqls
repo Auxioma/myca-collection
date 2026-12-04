@@ -1,0 +1,42 @@
+# Tableau de bord de l'espace client (M28) pour le front Next.js. Exige un jeton client (sinon « graphql-authorization ») ;
+# données calculées avec les ViewModels de la page Hyvä (AccountOverview, OrderProgress) : mêmes libellés, mêmes étapes.
+
+type Query {
+    mycaAccountOverview: MycaAccountOverview! @resolver(class: "Myca\\Core\\Model\\Resolver\\AccountOverview") @doc(description: "Statut et suivi de commande du client connecté")
+}
+
+type MycaAccountOverview {
+    customer_name: String! @doc(description: "Prénom et nom")
+    group_label: String! @doc(description: "Libellé du groupe client, affiché comme statut (ex. « Client MYCA »)")
+    orders_count: Int! @doc(description: "Commandes visibles en vitrine")
+    orders_in_progress: Int! @doc(description: "Commandes ni livrées, ni annulées, ni remboursées")
+    last_order: MycaAccountOrder @resolver(class: "Myca\\Core\\Model\\Resolver\\LastOrder") @doc(description: "Dernière commande et ses étapes de suivi ; null sans commande")
+    recent_orders(
+        days: Int = 30 @doc(description: "Fenêtre en jours")
+        limit: Int = 5 @doc(description: "Nombre maximal de commandes")
+    ): [MycaAccountOrder!]! @resolver(class: "Myca\\Core\\Model\\Resolver\\RecentOrders") @doc(description: "Commandes récentes, de la plus récente à la plus ancienne")
+}
+
+type MycaAccountOrder {
+    number: String! @doc(description: "N° de commande (increment_id)")
+    date: String! @doc(description: "Date de création, ISO 8601 UTC")
+    grand_total: String! @doc(description: "Montant TTC formaté")
+    status: MycaAccountOrderStatus!
+    product_name: String @doc(description: "Premier article de la commande")
+    items_label: String! @doc(description: "Premier article suivi de « +n » s'il y en a d'autres")
+    image_url: String @doc(description: "Vignette du premier article ; null sans image")
+    can_track: Boolean! @doc(description: "En cours et expédiée : lien « Suivre » au lieu de « Voir »")
+    steps: [MycaAccountOrderStep!]! @doc(description: "Commande validée, Préparation, Expédiée, Livrée")
+}
+
+type MycaAccountOrderStatus {
+    label: String! @doc(description: "Annulée, Remboursée, Livrée, Expédiée, En attente, En préparation")
+    tone: String! @doc(description: "success, warning, info ou neutral")
+}
+
+type MycaAccountOrderStep {
+    code: String! @doc(description: "validated, preparation, shipped, delivered")
+    label: String!
+    date: String @doc(description: "Date réelle de l'étape, ISO 8601 UTC ; null si inconnue")
+    state: String! @doc(description: "done ou todo")
+}
