@@ -6,12 +6,12 @@ import { useFormStatus } from "react-dom";
 import { Icon } from "@/components/icon";
 import { couponAction } from "@/app/actions/cart";
 import type { FormState } from "@/lib/forms";
-import { btnSecondary, card, cardTitle, field } from "@/components/checkout/ui";
+import { ctaOutline, field } from "@/components/checkout/ui";
 
 function Submit({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={btnSecondary}>
+    <button type="submit" disabled={pending} className={`${ctaOutline} px-5`}>
       {children}
     </button>
   );
@@ -29,13 +29,13 @@ export function CouponForm({ code }: { code: string | null }) {
   }, [state, router]);
 
   return (
-    <section className={`${card} p-4`} aria-labelledby={titleId}>
-      <h2 id={titleId} className={`${cardTitle} mb-3`}>
-        <Icon name="tag" size={18} className="text-gold-700" />
+    <section aria-labelledby={titleId}>
+      <h2 id={titleId} className="type-overline mb-3 flex items-center gap-2 text-fg">
+        <Icon name="tag" size={16} className="text-gold-700" />
         Code promo
       </h2>
       <form action={action} key={code ?? "none"}>
-        <div className="flex gap-3">
+        <div className="flex gap-2">
           <label className="flex-1">
             <span className="sr-only">Code promo</span>
             <input
@@ -66,7 +66,7 @@ export function CouponForm({ code }: { code: string | null }) {
           </p>
         )}
         {code && (
-          <p className="mt-3 inline-flex items-center gap-1 rounded-pill bg-success-bg px-2.5 py-[3px] text-xs leading-4 font-semibold text-success" role="status">
+          <p className="mt-3 inline-flex items-center gap-1 bg-success-bg px-2.5 py-1 text-xs leading-4 font-semibold text-success" role="status">
             Code appliqué : {code}
           </p>
         )}

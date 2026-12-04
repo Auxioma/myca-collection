@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Suspense, use, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { addToCart } from "@/app/actions/cart";
+import { toggleWishlist } from "@/app/actions/wishlist";
 import type { ConfigurableOption } from "@/lib/catalog";
+import type { WishlistStatus } from "@/lib/wishlist";
 import { Icon } from "@/components/icon";
 
 type Variant = { product: { sku: string; stock_status: string; small_image?: { url: string } | null }; attributes: { code: string; value_index: number }[] };
@@ -13,9 +15,13 @@ type Variant = { product: { sku: string; stock_status: string; small_image?: { u
  * Choix des options (couleur en pastilles, taille en carrés de 44 px), disponibilité de la déclinaison
  * et ajout au panier. Les combinaisons en rupture sont barrées.
  * En mobile, une barre d'achat collante (prix + bouton) apparaît quand le bouton principal est passé :
- * elle appelle exactement la même action. Après l'ajout, un dialogue de confirmation reprend le produit
- * et le nombre d'articles renvoyé par le panier.
+ * elle appelle exactement la même action (avec la même quantité). Après l'ajout, un dialogue de confirmation
+ * reprend le produit, la quantité ajoutée et le nombre d'articles renvoyé par le panier.
+ * Le cœur ajoute le produit (ou la déclinaison choisie) aux favoris du client, ou l'en retire.
  */
+
+/** Quantité maximale par ajout (le stock réel reste contrôlé par Magento). */
+const MAX_QTY = 99;
 export function Purchase({
   sku,
   inStock,
@@ -25,6 +31,7 @@ export function Purchase({
   image,
   price,
   regularPrice,
+  wishlist,
 }: {
   sku: string;
   inStock: boolean;
@@ -35,12 +42,17 @@ export function Purchase({
   image?: string | null;
   price: string;
   regularPrice?: string;
+  /** État des favoris du client (lu côté serveur, jamais en cache) ; absent : cœur inactif. */
+  wishlist?: Promise<WishlistStatus>;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Record<string, number>>({});
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const [cartQty, setCartQty] = useState<number | undefined>(undefined);
+  const [qty, setQty] = useState(1);
+  const [addedQty, setAddedQty] = useState(1);
+  const qtyId = useId();
   const [barVisible, setBarVisible] = useState(false);
   const buyRef = useRef<HTMLDivElement>(null);
   const fieldsetRefs = useRef<Record<string, HTMLFieldSetElement | null>>({});
@@ -82,11 +94,14 @@ export function Purchase({
     const uids = options
       .map((o) => o.values.find((v) => v.value_index === selected[o.attribute_code])?.uid)
       .filter((u): u is string => Boolean(u));
+    const quantity = clampQty(qty);
+    setQty(quantity);
     startTransition(async () => {
-      const res = await addToCart(sku, uids);
-      setMessage({ ok: res.ok, text: res.message });
+      const res = await addToCart(sku, uids, quantity);
+      setMessage({ ok: res.ok, text: res.ok && quantity > 1 ? `${quantity} articles ajoutés au panier.` : res.message });
       if (res.ok) {
         setCartQty(res.quantity);
+        setAddedQty(quantity);
         confirmRef.current?.showModal();
         router.refresh();
       }
@@ -138,6 +153,7 @@ export function Purchase({
    * sinon le visuel principal, mais seulement s'il n'y a pas de choix de couleur (il ne montrerait qu'une couleur).
    */
   const variantImage = variant?.product.small_image?.url;
+  const variantSku = variant && variant.product.sku !== sku ? variant.product.sku : undefined;
   const hasColorChoice = (options.find((o) => o.attribute_code === "myca_color")?.values.length ?? 0) > 1;
   const confirmImage = variantImage && !variantImage.includes("/placeholder/") ? variantImage : hasColorChoice ? null : image;
 
@@ -203,18 +219,20 @@ export function Purchase({
       </p>
 
       <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-4">
+          <label htmlFor={qtyId} className="type-overline text-fg">
+            Quantité
+          </label>
+          <QuantityStepper id={qtyId} value={qty} onChange={setQty} disabled={pending} />
+        </div>
         <div ref={buyRef} className="flex gap-2">
           <button type="button" onClick={submit} disabled={disabled} className="btn btn-accent min-h-14 flex-1 text-[13px]">
             <Icon name="cart" size={18} />
             {pending ? "Ajout…" : "Ajouter au panier"}
           </button>
-          <button
-            type="button"
-            aria-label="Ajouter aux favoris"
-            className="inline-flex size-14 shrink-0 items-center justify-center ring-1 ring-line-strong/60 ring-inset transition-colors duration-200 hover:ring-navy-900"
-          >
-            <Icon name="heart" />
-          </button>
+          <Suspense fallback={<WishlistButton sku={sku} variantSku={variantSku} initial={false} />}>
+            <WishlistFromServer sku={sku} variantSku={variantSku} status={wishlist} />
+          </Suspense>
         </div>
 
         {message && (
@@ -250,9 +268,15 @@ export function Purchase({
               )}
             </p>
           </div>
-          <button type="button" onClick={submit} disabled={disabled} className="btn btn-accent min-h-12 shrink-0 px-5">
+          <button
+            type="button"
+            onClick={submit}
+            disabled={disabled}
+            aria-label={pending ? undefined : qty > 1 ? `Ajouter ${qty} articles au panier` : "Ajouter au panier"}
+            className="btn btn-accent min-h-12 shrink-0 px-5"
+          >
             <Icon name="cart" size={16} />
-            {pending ? "Ajout…" : "Ajouter"}
+            {pending ? "Ajout…" : qty > 1 ? `Ajouter · ${qty}` : "Ajouter"}
           </button>
         </div>
       </div>
@@ -269,7 +293,7 @@ export function Purchase({
         <div className="p-5 md:p-7">
           <div className="flex items-center justify-between gap-4">
             <p id="added-title" className="flex items-center gap-2 text-sm font-semibold text-success">
-              <Icon name="check-circle" size={18} /> Produit ajouté au panier.
+              <Icon name="check-circle" size={18} /> {addedQty > 1 ? `${addedQty} articles ajoutés au panier.` : "Produit ajouté au panier."}
             </p>
             <button
               type="button"
@@ -290,7 +314,10 @@ export function Purchase({
             <div className="min-w-0 flex-1">
               <p className="font-display text-lg leading-6">{name}</p>
               {chosenLabels && <p className="mt-1 text-[13px] text-fg-secondary">{chosenLabels}</p>}
-              <p className="mt-2 text-sm font-semibold tabular-nums">{price}</p>
+              <p className="mt-2 flex items-baseline gap-3 text-sm tabular-nums">
+                <span className="font-semibold">{price}</span>
+                <span className="text-fg-secondary">Quantité : {addedQty}</span>
+              </p>
             </div>
           </div>
           {cartQty !== undefined && (
@@ -308,6 +335,104 @@ export function Purchase({
           </div>
         </div>
       </dialog>
+    </div>
+  );
+}
+
+const clampQty = (n: number) => (Number.isFinite(n) ? Math.min(MAX_QTY, Math.max(1, Math.round(n))) : 1);
+
+/** Sélecteur de quantité : −, champ numérique (1 à 99), + ; cibles de 44 px. */
+function QuantityStepper({ id, value, onChange, disabled }: { id: string; value: number; onChange: (n: number) => void; disabled?: boolean }) {
+  // Saisie libre (champ vide possible pendant la frappe), ramenée entre 1 et 99 à la sortie du champ.
+  const [draft, setDraft] = useState<string | null>(null);
+  const step = "inline-flex size-11 items-center justify-center text-lg text-fg transition-colors duration-200 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent";
+  return (
+    <div className="flex h-11 items-center ring-1 ring-line-strong/60 ring-inset">
+      <button type="button" className={step} onClick={() => onChange(clampQty(value - 1))} disabled={disabled || value <= 1} aria-label="Diminuer la quantité">
+        −
+      </button>
+      <input
+        id={id}
+        name="quantity"
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={MAX_QTY}
+        step={1}
+        value={draft ?? String(value)}
+        disabled={disabled}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const n = e.target.valueAsNumber;
+          if (Number.isFinite(n) && n >= 1) onChange(clampQty(n));
+        }}
+        onBlur={() => {
+          setDraft(null);
+          onChange(clampQty(Number(draft ?? value)));
+        }}
+        className="h-11 w-12 border-0 bg-transparent text-center text-base font-semibold tabular-nums [appearance:textfield] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-navy-900 md:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      />
+      <button type="button" className={step} onClick={() => onChange(clampQty(value + 1))} disabled={disabled || value >= MAX_QTY} aria-label="Augmenter la quantité">
+        +
+      </button>
+    </div>
+  );
+}
+
+function WishlistFromServer({ status, ...props }: { sku: string; variantSku?: string; status?: Promise<WishlistStatus> }) {
+  const resolved = status ? use(status) : undefined;
+  return <WishlistButton {...props} initial={resolved?.active ?? false} />;
+}
+
+/**
+ * Cœur « favoris » : ajoute le produit (la déclinaison si couleur et taille sont choisies) ou le retire.
+ * Visiteur : l'action renvoie vers la connexion, avec retour à cette fiche.
+ */
+function WishlistButton({ sku, variantSku, initial }: { sku: string; variantSku?: string; initial: boolean }) {
+  const [active, setActive] = useState(initial);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string; added?: boolean } | null>(null);
+  const [pending, start] = useTransition();
+
+  const toggle = () =>
+    start(async () => {
+      const res = await toggleWishlist({ sku, variantSku, remove: active, path: window.location.pathname });
+      if (res.ok) setActive(res.active);
+      setFeedback({ ok: res.ok, text: res.message, added: res.ok && res.active });
+    });
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={pending}
+        aria-pressed={active}
+        aria-label={active ? "Retirer des favoris" : "Ajouter aux favoris"}
+        title={active ? "Retirer des favoris" : "Ajouter aux favoris"}
+        className={`inline-flex size-14 shrink-0 items-center justify-center ring-1 ring-inset transition-colors duration-200 disabled:opacity-60 ${
+          active ? "text-red-600 ring-navy-900" : "ring-line-strong/60 hover:ring-navy-900"
+        }`}
+      >
+        <Icon name="heart" className={active ? "fill-current" : ""} />
+      </button>
+      {feedback && (
+        <p
+          role="status"
+          className={`absolute top-full right-0 z-10 mt-2 flex w-max max-w-[16rem] items-center gap-2 px-3 py-2 text-[13px] leading-5 shadow-card ${
+            feedback.ok ? "bg-navy-900 text-white" : "bg-danger-bg text-danger"
+          }`}
+        >
+          <span>{feedback.text}</span>
+          {feedback.added && (
+            <Link href="/wishlist" className="font-semibold underline underline-offset-4">
+              Voir mes favoris
+            </Link>
+          )}
+          <button type="button" onClick={() => setFeedback(null)} aria-label="Fermer le message" className="-me-2 inline-flex size-8 items-center justify-center">
+            <Icon name="x" size={14} />
+          </button>
+        </p>
+      )}
     </div>
   );
 }

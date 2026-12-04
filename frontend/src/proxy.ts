@@ -33,7 +33,8 @@ export const config = {
     "/customer/account/create",
     "/customer/account/forgotpassword",
     "/customer/address/:path*",
-    "/sales/:path*",
+    // /sales/guest/form (suivi de commande sans compte) reste public.
+    "/sales/order/:path*",
     "/wishlist/:path*",
     "/newsletter/:path*",
     "/review/customer/:path*",

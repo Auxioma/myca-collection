@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FOOTER_COLUMNS, LEGAL_LINKS, REASSURANCE, SOCIALS } from "@/lib/site";
+import { FOOTER_COLUMNS, LEGAL_LINKS, REASSURANCE } from "@/lib/site";
 import { Icon } from "@/components/icon";
 import { Logo } from "./logo";
 import { NewsletterForm } from "./newsletter-form";
@@ -11,21 +11,6 @@ function Tricolour({ className = "" }: { className?: string }) {
       <span className="h-0.5 w-6 bg-white" />
       <span className="h-0.5 w-6 bg-brand-red" />
     </span>
-  );
-}
-
-function Socials() {
-  // Les URL des réseaux sont à renseigner (config Magento « Myca > Réseaux » côté thème Hyvä).
-  return (
-    <ul className="-ms-1 flex gap-1" aria-label="MYCA sur les réseaux sociaux">
-      {SOCIALS.map(([icon, label]) => (
-        <li key={icon}>
-          <span className="inline-flex size-11 items-center justify-center text-white/55" role="img" aria-label={label}>
-            <Icon name={icon} size={18} />
-          </span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -67,7 +52,8 @@ export function Footer() {
             <p className="max-w-[320px] text-sm leading-6 text-white/70">
               MYCA, une marque française au service du style et de la performance.
             </p>
-            <Socials />
+            {/* Réseaux sociaux : aucune adresse configurée dans Magento (myca_site/footer/*), comme le pied de page Hyvä
+                qui ne les rend pas en liens sans adresse ; pas d'icônes décoratives sans lien. */}
           </div>
 
           <div className="flex flex-col gap-4 md:max-w-md xl:ms-auto xl:w-full xl:max-w-[460px]">

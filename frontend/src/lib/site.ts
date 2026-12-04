@@ -43,14 +43,6 @@ export const LEGAL_LINKS: [string, string][] = [
   ["Plan du site", "/plan-du-site"],
 ];
 
-export const SOCIALS = [
-  ["facebook", "Facebook"],
-  ["instagram", "Instagram"],
-  ["youtube", "YouTube"],
-  ["linkedin", "LinkedIn"],
-  ["tiktok", "TikTok"],
-] as const;
-
 export const REASSURANCE = [
   { icon: "truck", title: "Point relais offert", text: "dès 100 € TTC après remise*" },
   { icon: "rotate-ccw", title: "Rétractation", text: "14 jours" },
@@ -67,3 +59,30 @@ export const HEADER_REASSURANCE = [
   { icon: "rotate-ccw", title: "Retours & échanges", text: "Rétractation 14 jours, conditions en ligne" },
   { icon: "lock", title: "Paiement sécurisé", text: "Prestataire de paiement agréé" },
 ] as const;
+
+/**
+ * Titre de page sans la marque finale (« Livraison | MYCA » → « Livraison ») : les meta titles Magento la portent
+ * déjà, et le gabarit du layout racine (« %s | MYCA ») l'ajoute.
+ */
+export function pageTitle(title: string | null | undefined): string | undefined {
+  const t = title?.replace(/\s*[|\-–—·]\s*MYCA(?:\s+Collection)?\s*$/i, "").trim();
+  return t || undefined;
+}
+
+/** Texte brut court pour une meta description (HTML Magento retiré, 160 caractères au plus). */
+export function plainExcerpt(html: string | null | undefined, max = 160): string | undefined {
+  const text = html
+    ?.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&rsquo;|&#8217;/g, "’")
+    .replace(/&[a-z]+;|&#\d+;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return undefined;
+  return text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
+}
+
+/** Champs Open Graph communs (les openGraph des pages remplacent celui du layout racine au lieu de le compléter). */
+export const OG_DEFAULTS = { siteName: "MYCA", locale: "fr_FR", type: "website" } as const;

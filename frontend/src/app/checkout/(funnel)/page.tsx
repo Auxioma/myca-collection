@@ -22,9 +22,9 @@ function CheckoutSkeleton() {
   return (
     <>
       <CheckoutSteps current="identification" />
-      <div className="container-site grid gap-4 py-4 md:py-6 lg:grid-cols-[minmax(0,1fr)_360px]" aria-busy="true">
-        <div className="h-96 animate-pulse rounded-lg bg-surface-subtle" />
-        <div className="h-72 animate-pulse rounded-lg bg-surface-subtle" />
+      <div className="container-site grid gap-8 py-6 md:py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12" aria-busy="true">
+        <div className="h-96 animate-pulse bg-surface-subtle" />
+        <div className="h-72 animate-pulse bg-surface-subtle" />
       </div>
     </>
   );

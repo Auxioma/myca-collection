@@ -1,13 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getCategoriesByUrlKeys, getOptionLabels, getSelection } from "@/lib/catalog";
-import { PRODUCT_TYPE_KEYS, REASSURANCE } from "@/lib/site";
+import { OG_DEFAULTS, PRODUCT_TYPE_KEYS, REASSURANCE } from "@/lib/site";
 import { Icon, type IconName } from "@/components/icon";
 import { HeroCarousel, type HeroSlide } from "@/components/home/hero-carousel";
 import { CategoryMosaic, CollectionCards, SectionHeading } from "@/components/home/sections";
 import { ProductCarousel } from "@/components/home/product-carousel";
 import { Reveal } from "@/components/home/reveal";
 import { ProductCard } from "@/components/catalog/product-card";
-import { NewsletterForm } from "@/components/layout/newsletter-form";
 
 /*
  * Accueil. Textes repris de la page CMS « home » du thème Hyvä (étape 1 de la migration) ;
@@ -47,6 +47,18 @@ const SLIDES: HeroSlide[] = [
   },
 ];
 
+// Titre et description par défaut du layout racine ; adresse canonique et visuel de partage (bannière d'accueil).
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    ...OG_DEFAULTS,
+    title: "MYCA – L’élégance sportive",
+    description: "Polos, tee-shirts et casquettes en maille premium. Une marque française née du voyage.",
+    url: "/",
+    images: [{ url: "/media/wysiwyg/myca/accueil-banniere.webp", alt: "Polo MYCA blanc à écusson España porté devant la Plaza de España" }],
+  },
+};
+
 const STORY_POINTS: [IconName, string][] = [
   ["badge-check", "Matières sélectionnées et finitions soignées"],
   ["layers", "Passeport du vêtement par QR code"],
@@ -58,7 +70,7 @@ export default async function HomePage() {
     getCategoriesByUrlKeys(PRODUCT_TYPE_KEYS),
     getCategoriesByUrlKeys(["espana-hidalgo", "england-westminster", "grece-poseidon"]),
     getSelection("BEST_SELLERS"),
-    getSelection("NEW"),
+    getSelection("NEW", 8),
     getOptionLabels("myca_collection"),
   ]);
 
@@ -230,33 +242,6 @@ export default async function HomePage() {
           </Link>
         </div>
       </Reveal>
-
-      {/* 7. Newsletter : bandeau pleine largeur. */}
-      <section className="relative overflow-hidden bg-navy-950 text-white" aria-labelledby="home-newsletter">
-        <span className="absolute -bottom-40 -left-40 size-[28rem] rounded-full border border-white/5" aria-hidden="true" />
-        <span className="absolute -top-32 right-[-6rem] size-[22rem] rounded-full border border-gold-400/10" aria-hidden="true" />
-        <div className="container-site section-y-sm relative grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-center md:gap-16">
-          <div className="flex flex-col gap-4">
-            <p className="type-overline text-gold-400">Newsletter</p>
-            <h2 className="type-display-l" id="home-newsletter">
-              Rejoignez le cercle MYCA
-            </h2>
-            <p className="type-body max-w-[460px] text-white/80">
-              Soyez les premiers informés de nos nouveautés, offres exclusives et événements.
-            </p>
-          </div>
-          <div>
-            <NewsletterForm labelledBy="home-newsletter" />
-            <p className="text-[11px] leading-4 text-white/60">
-              En vous inscrivant, vous acceptez de recevoir la newsletter MYCA (consentement distinct, révocable).{" "}
-              <Link href="/confidentialite" className="underline underline-offset-2 hover:text-white">
-                Voir la politique de confidentialité
-              </Link>
-              .
-            </p>
-          </div>
-        </div>
-      </section>
 
       <p className="container-site py-5 text-xs leading-5 text-fg-muted">
         *Point relais offert dès 100 € TTC de produits éligibles après remise, uniquement vers les destinations européennes desservies.

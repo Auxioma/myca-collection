@@ -56,7 +56,7 @@ export function AddressFields({
   const countryId = useId();
   const ac = (token: string) => `${section} ${token}`;
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
       <Input label="Prénom" name={`${prefix}firstname`} autoComplete={ac("given-name")} required defaultValue={defaults.firstname ?? ""} />
       <Input label="Nom" name={`${prefix}lastname`} autoComplete={ac("family-name")} required defaultValue={defaults.lastname ?? ""} />
       <Input label="Société" name={`${prefix}company`} autoComplete={ac("organization")} defaultValue={defaults.company ?? ""} className="sm:col-span-2" />
@@ -83,7 +83,7 @@ export function AddressFields({
       <Input label="Téléphone" name={`${prefix}telephone`} type="tel" autoComplete={ac("tel")} required defaultValue={defaults.telephone ?? ""} />
       {saveOption && (
         <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm sm:col-span-2">
-          <input type="checkbox" name={`${prefix}save_in_address_book`} className="size-5 shrink-0 accent-accent" />
+          <input type="checkbox" name={`${prefix}save_in_address_book`} className="size-5 shrink-0 accent-navy-900" />
           Enregistrer dans mon carnet d’adresses
         </label>
       )}

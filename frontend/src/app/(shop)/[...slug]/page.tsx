@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getCategory, getCmsPage, getProduct, resolveRoute } from "@/lib/catalog";
+import { getCategory, getCmsPage, getProduct, resolveRoute, type Category } from "@/lib/catalog";
+import { isCmsTemplateError } from "@/lib/cms-html";
+import { OG_DEFAULTS, pageTitle, plainExcerpt } from "@/lib/site";
 import { CategoryView } from "@/components/catalog/category-view";
 import { ProductGridSkeleton } from "@/components/catalog/product-card";
 import { ProductView } from "@/components/product/product-view";
@@ -16,45 +18,72 @@ type Props = PageProps<"/[...slug]">;
 
 const toUrl = (slug: string[]) => slug.map(decodeURIComponent).join("/");
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+/** Route et contenu de l'URL (requêtes en cache, partagées par les métadonnées et la page) ; null si introuvable. */
+async function load(slug: string[]) {
   const match = await resolveRoute(toUrl(slug));
-  if (!match) return { title: "Page introuvable" };
-
-  if (match.type === "CATEGORY") {
-    const c = await getCategory(match.uid);
-    return { title: c?.meta_title || c?.name, description: c?.meta_description ?? undefined };
-  }
-  if (match.type === "PRODUCT") {
-    const p = await getProduct(match.urlKey);
-    return {
-      title: p?.meta_title || p?.name,
-      description: p?.meta_description ?? undefined,
-      openGraph: p?.small_image?.url ? { images: [p.small_image.url] } : undefined,
-    };
-  }
-  const page = await getCmsPage(match.identifier);
-  return { title: page?.meta_title || page?.title, description: page?.meta_description ?? undefined };
-}
-
-async function Resolved({ params, searchParams }: Props) {
-  const { slug } = await params;
-  const match = await resolveRoute(toUrl(slug));
-  if (!match) notFound();
-
+  if (!match) return null;
   if (match.type === "CATEGORY") {
     const category = await getCategory(match.uid);
-    if (!category) notFound();
-    return <CategoryView category={category} searchParams={await searchParams} />;
+    return category ? ({ type: "CATEGORY", category } as const) : null;
   }
   if (match.type === "PRODUCT") {
     const product = await getProduct(match.urlKey);
-    if (!product) notFound();
-    return <ProductView product={product} />;
+    return product ? ({ type: "PRODUCT", product } as const) : null;
   }
   const page = await getCmsPage(match.identifier);
-  if (!page) notFound();
-  return <CmsView page={page} />;
+  return page ? ({ type: "CMS_PAGE", page } as const) : null;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const entry = await load(slug);
+  if (!entry) return { title: "Page introuvable", robots: { index: false } };
+
+  if (entry.type === "CATEGORY") {
+    const c = entry.category;
+    const title = pageTitle(c.meta_title) ?? c.name;
+    const description =
+      c.meta_description || c.myca_hero_text || plainExcerpt(c.description) || c.myca_tagline || undefined;
+    return {
+      title,
+      description,
+      alternates: { canonical: `/${c.url_path}` },
+      openGraph: { ...OG_DEFAULTS, title, description, url: `/${c.url_path}`, ...(c.image ? { images: [c.image] } : {}) },
+    };
+  }
+  if (entry.type === "PRODUCT") {
+    const p = entry.product;
+    const title = pageTitle(p.meta_title) ?? p.name;
+    const description =
+      p.meta_description || plainExcerpt(p.short_description?.html) || plainExcerpt(p.description?.html);
+    return {
+      title,
+      description,
+      alternates: { canonical: `/${p.url_key}` },
+      openGraph: {
+        ...OG_DEFAULTS,
+        title,
+        description,
+        url: `/${p.url_key}`,
+        ...(p.small_image?.url ? { images: [{ url: p.small_image.url, alt: p.small_image.label ?? p.name }] } : {}),
+      },
+    };
+  }
+  const page = entry.page;
+  const title = pageTitle(page.meta_title) ?? page.title;
+  const description = page.meta_description ?? undefined;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/${page.identifier}` },
+    openGraph: { ...OG_DEFAULTS, title, description, url: `/${page.identifier}` },
+    // Contenu remplacé par une erreur Magento : page de repli, à ne pas indexer tant que le contenu n'est pas corrigé.
+    ...(isCmsTemplateError(page.content) ? { robots: { index: false } } : {}),
+  };
+}
+
+async function CategoryWithFilters({ category, searchParams }: { category: Category; searchParams: Props["searchParams"] }) {
+  return <CategoryView category={category} searchParams={await searchParams} />;
 }
 
 function PageSkeleton() {
@@ -68,10 +97,25 @@ function PageSkeleton() {
   );
 }
 
-export default function CatchAllPage(props: Props) {
-  return (
-    <Suspense fallback={<PageSkeleton />}>
-      <Resolved {...props} />
-    </Suspense>
-  );
+/**
+ * Page rendue à chaque requête, sans coque statique (comme /passeport/[code]) : la route est résolue avant tout envoi
+ * pour qu'une URL inconnue réponde un vrai 404 et non une page « introuvable » en 200. Les requêtes Magento restent en
+ * cache ("use cache") ; seuls les filtres d'une catégorie (searchParams) sont lus dans la frontière Suspense.
+ */
+export const instant = false;
+
+export default async function CatchAllPage({ params, searchParams }: Props) {
+  const { slug } = await params;
+  const entry = await load(slug);
+  if (!entry) notFound();
+
+  if (entry.type === "CATEGORY") {
+    return (
+      <Suspense fallback={<PageSkeleton />}>
+        <CategoryWithFilters category={entry.category} searchParams={searchParams} />
+      </Suspense>
+    );
+  }
+  if (entry.type === "PRODUCT") return <ProductView product={entry.product} />;
+  return <CmsView page={entry.page} />;
 }

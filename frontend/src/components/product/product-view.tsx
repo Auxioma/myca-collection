@@ -12,6 +12,7 @@ import { ProductGrid } from "@/components/catalog/product-card";
 import { SectionHeading } from "@/components/home/sections";
 import { Icon } from "@/components/icon";
 import { REASSURANCE } from "@/lib/site";
+import { getWishlistStatus } from "@/lib/wishlist";
 import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
 import { Tabs, type Tab } from "./tabs";
@@ -234,6 +235,7 @@ export async function ProductView({ product }: { product: Product }) {
               image={images[0]?.url ?? product.small_image?.url}
               price={formatPrice(final_price)}
               regularPrice={onSale ? formatPrice(regular_price) : undefined}
+              wishlist={getWishlistStatus(product.sku)}
             />
           </div>
 

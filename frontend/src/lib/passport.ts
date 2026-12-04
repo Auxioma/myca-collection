@@ -42,6 +42,21 @@ export type OwnedPassport = {
 /** Identifiant de QR code accepté par le routeur Magento (/passeport/IDENTIFIANT). */
 export const PASSPORT_TOKEN = /^[0-9A-Za-z]{16,32}$/;
 
+/**
+ * Numéro saisi à la main (« MYCA-XXXX-XXXX-… », adresse du QR code collée…) ramené à l'identifiant du QR code,
+ * comme Myca\Passport\Model\PassportToken::normalize (I et L lus 1, O lu 0).
+ */
+export function normalizePassportToken(input: string): string {
+  return input
+    .trim()
+    .toUpperCase()
+    .replace(/^.*\/PASSEPORT\//, "")
+    .replace(/^MYCA-?/, "")
+    .replace(/[- ]/g, "")
+    .replace(/[IL]/g, "1")
+    .replace(/O/g, "0");
+}
+
 export async function getPublicPassport(token: string): Promise<PublicPassport | null> {
   "use cache";
   cacheLife("minutes");

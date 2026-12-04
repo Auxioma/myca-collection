@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Suspense } from "react";
 import { PathnameSync, UiProvider } from "@/components/layout/ui-store";
+import { OG_DEFAULTS } from "@/lib/site";
 import "./globals.css";
 
 // Polices hébergées localement (SIL OFL 1.1), identiques au thème Hyvä.
@@ -27,9 +28,15 @@ const playfair = localFont({
   display: "swap",
 });
 
+/*
+ * Adresses canoniques et Open Graph relatives (alternates.canonical: "/polos"…) : résolues sur SITE_URL (adresse
+ * publique du front, ex. https://www.exemple.fr) quand elle est définie ; sinon Next utilise l'adresse locale.
+ */
 export const metadata: Metadata = {
+  ...(process.env.SITE_URL ? { metadataBase: new URL(process.env.SITE_URL) } : {}),
   title: { default: "MYCA – L’élégance sportive", template: "%s | MYCA" },
   description: "Polos, tee-shirts et casquettes en maille premium. Une marque française née du voyage.",
+  openGraph: OG_DEFAULTS,
 };
 
 export const viewport: Viewport = {

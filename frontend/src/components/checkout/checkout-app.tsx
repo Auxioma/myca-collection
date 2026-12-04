@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import {
   setBillingAddress,
   setCheckoutEmail,
@@ -19,7 +19,7 @@ import type { Cart, CartAddress, SavedCard } from "@/lib/checkout";
 import { itemImage, itemOptions } from "@/components/cart/cart-items";
 import { AddressFields, AddressText, readAddress } from "./address-form";
 import { StripePayment, type PaymentOutcome } from "./payment";
-import { Alert, btnPrimary, btnSecondary, card, cardTitle, CheckoutSteps, field, label, RelayProgress, Reassurance, Totals } from "./ui";
+import { Alert, cardTitle, CheckoutSteps, choice, cta, ctaOutline, field, label, radio, RelayProgress, Reassurance, subTitle, summaryBox, textLink, Totals } from "./ui";
 
 type Customer = { firstname: string; lastname: string; email: string; addresses: Address[] };
 type Step = "identification" | "shipping" | "payment";
@@ -43,10 +43,9 @@ function initialStep(cart: Cart, customer: Customer | null): Step {
   return "shipping";
 }
 
-/** Carte d'étape : titre numéroté, contenu actif ou résumé avec « Modifier ». */
+/** Étape du tunnel : pastille numérotée et titre, contenu actif ou résumé avec « Modifier », séparée par un filet. */
 function StepCard({
   index,
-  icon,
   title,
   active,
   done,
@@ -55,7 +54,6 @@ function StepCard({
   children,
 }: {
   index: number;
-  icon: IconName;
   title: string;
   active: boolean;
   done: boolean;
@@ -71,28 +69,27 @@ function StepCard({
     wasActive.current = active;
   }, [active]);
   return (
-    <section className={`${card} p-4 md:p-5 ${active ? "" : "bg-surface"}`} aria-labelledby={`step-${index}`}>
-      <div className="flex items-center gap-3">
+    <section className="border-b border-line py-6 md:py-8" aria-labelledby={`step-${index}`}>
+      <div className="flex items-center gap-4">
         <span
-          className={`flex size-8 shrink-0 items-center justify-center rounded-pill ${
-            done || active ? "bg-accent text-on-accent" : "border border-line-strong bg-surface-subtle text-fg"
+          className={`flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums ${
+            active ? "bg-navy-900 text-white" : done ? "border border-navy-900 text-navy-900" : "border border-line-strong/60 text-fg-muted"
           }`}
           aria-hidden="true"
         >
-          {done && !active ? <Icon name="check" size={16} /> : <Icon name={icon} size={16} />}
+          {done && !active ? <Icon name="check" size={15} strokeWidth={2.25} /> : index}
         </span>
-        <h2 id={`step-${index}`} ref={headingRef} tabIndex={-1} className={`${cardTitle} flex-1 outline-none`}>
+        <h2 id={`step-${index}`} ref={headingRef} tabIndex={-1} className={`${cardTitle} flex-1 outline-none ${active || done ? "" : "text-fg-muted"}`}>
           <span className="sr-only">Étape {index} : </span>
           {title}
         </h2>
         {done && !active && onEdit && (
-          <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center gap-1 px-2 text-xs leading-4 font-semibold text-accent-text hover:underline">
-            <Icon name="edit" size={14} />
+          <button type="button" onClick={onEdit} className={textLink}>
             Modifier<span className="sr-only"> : {title}</span>
           </button>
         )}
       </div>
-      {active ? <div className="mt-4">{children}</div> : done && summary ? <div className="mt-3 ps-11">{summary}</div> : null}
+      {active ? <div className="mt-6 md:ps-12">{children}</div> : done && summary ? <div className="mt-3 ps-12">{summary}</div> : null}
     </section>
   );
 }
@@ -214,16 +211,15 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
   return (
     <>
       <CheckoutSteps current={stepIndicator} />
-      <div className="container-site grid grid-cols-[minmax(0,1fr)] gap-4 py-4 md:py-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-        <div className="flex flex-col gap-3">
+      <div className="container-site grid grid-cols-[minmax(0,1fr)] gap-8 py-6 md:py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-12">
+        <div className="flex flex-col border-t border-navy-900">
           <h1 className="sr-only">Commande</h1>
-          {notice && <Alert tone="warning">{notice}</Alert>}
-          {error && step !== "payment" && <Alert>{error}</Alert>}
+          {notice && <div className="mt-4"><Alert tone="warning">{notice}</Alert></div>}
+          {error && step !== "payment" && <div className="mt-4"><Alert>{error}</Alert></div>}
 
           {/* 1. Identification */}
           <StepCard
             index={1}
-            icon="user"
             title="Identification"
             active={step === "identification"}
             done={emailDone}
@@ -254,15 +250,15 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
                   className={field}
                   aria-describedby={emailErrorId}
                 />
-                <p id={emailErrorId} className="mt-1 text-xs leading-4 text-fg-secondary">
+                <p id={emailErrorId} className="mt-2 text-xs leading-4 text-fg-secondary">
                   Vous recevrez la confirmation de commande à cette adresse. Vous pourrez créer un compte après la commande.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <button type="submit" disabled={pending} className={btnPrimary}>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <button type="submit" disabled={pending} className={cta}>
                   {pending ? "Enregistrement…" : "Continuer"}
                 </button>
-                <Link href="/customer/account/login?next=/checkout" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-text hover:underline">
+                <Link href="/customer/account/login?next=/checkout" className={textLink}>
                   Déjà client ? Se connecter
                 </Link>
               </div>
@@ -273,7 +269,6 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
           {!cart.is_virtual && (
             <StepCard
               index={2}
-              icon="truck"
               title="Livraison"
               active={step === "shipping"}
               done={shippingDone && step !== "shipping"}
@@ -282,12 +277,12 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
                 ship && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <p className="mb-1 text-xs leading-4 font-semibold text-fg-secondary">Livraison à :</p>
+                      <p className="type-overline mb-1.5 text-fg-muted">Livraison à</p>
                       <AddressText a={ship} countryName={countryName(ship.country.code)} />
                     </div>
                     {selectedMethod && (
                       <div>
-                        <p className="mb-1 text-xs leading-4 font-semibold text-fg-secondary">Mode de livraison :</p>
+                        <p className="type-overline mb-1.5 text-fg-muted">Mode de livraison</p>
                         <p className="text-[13px] leading-5">
                           {selectedMethod.carrier_title} – {selectedMethod.method_title} ·{" "}
                           {selectedMethod.amount.value === 0 ? "Offerte" : formatPrice(selectedMethod.amount)}
@@ -300,11 +295,11 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
             >
               <div className="flex flex-col gap-5">
                 <div>
-                  <h3 className="mb-3 font-sans text-sm leading-5 font-semibold">Adresse de livraison</h3>
+                  <h3 className={`${subTitle} mb-3`}>Adresse de livraison</h3>
                   {ship && !editingAddress ? (
-                    <div className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-line p-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border border-line p-4">
                       <AddressText a={ship} countryName={countryName(ship.country.code)} />
-                      <button type="button" onClick={() => setEditingAddress(true)} className={btnSecondary}>
+                      <button type="button" onClick={() => setEditingAddress(true)} className={`${ctaOutline} px-5`}>
                         <Icon name="edit" size={16} />
                         Modifier l’adresse
                       </button>
@@ -316,26 +311,26 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
                           <legend className="sr-only">Choisir une adresse</legend>
                           <div className="grid gap-2 md:grid-cols-2">
                             {customer.addresses.map((a) => (
-                              <label key={a.id} className="flex cursor-pointer items-start gap-3 rounded-md border border-line-strong p-3 has-[:checked]:border-accent has-[:checked]:bg-red-50">
+                              <label key={a.id} className={`${choice} items-start`}>
                                 <input
                                   type="radio"
                                   name="address_choice"
                                   value={a.id}
                                   checked={addressChoice === String(a.id)}
                                   onChange={() => setAddressChoice(String(a.id))}
-                                  className="mt-0.5 size-5 shrink-0 accent-accent"
+                                  className={`${radio} mt-0.5`}
                                 />
                                 <AddressText a={a} countryName={countryName(a.country_code)} />
                               </label>
                             ))}
-                            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-line-strong p-3 has-[:checked]:border-accent has-[:checked]:bg-red-50">
+                            <label className={choice}>
                               <input
                                 type="radio"
                                 name="address_choice"
                                 value="new"
                                 checked={addressChoice === "new"}
                                 onChange={() => setAddressChoice("new")}
-                                className="size-5 shrink-0 accent-accent"
+                                className={radio}
                               />
                               <span className="text-sm font-semibold">Nouvelle adresse</span>
                             </label>
@@ -346,11 +341,11 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
                         <AddressFields countries={countries} defaults={addressDefaults} section="shipping" saveOption={Boolean(customer)} />
                       )}
                       <div className="flex flex-wrap gap-3">
-                        <button type="submit" disabled={pending} className={btnPrimary}>
+                        <button type="submit" disabled={pending} className={cta}>
                           {pending ? "Enregistrement…" : "Livrer à cette adresse"}
                         </button>
                         {ship && (
-                          <button type="button" onClick={() => setEditingAddress(false)} className={btnSecondary}>
+                          <button type="button" onClick={() => setEditingAddress(false)} className={ctaOutline}>
                             Annuler
                           </button>
                         )}
@@ -361,7 +356,7 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
 
                 {ship && !editingAddress && (
                   <fieldset aria-busy={pending}>
-                    <legend className="mb-3 font-sans text-sm leading-5 font-semibold">Mode de livraison</legend>
+                    <legend className={`${subTitle} mb-3`}>Mode de livraison</legend>
                     {methods.length === 0 ? (
                       <Alert tone="warning">Aucun mode de livraison n’est disponible pour cette adresse.</Alert>
                     ) : (
@@ -369,9 +364,7 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
                         {methods.map((m) => (
                           <label
                             key={methodKey(m)}
-                            className={`flex min-h-11 items-center gap-3 rounded-md border border-line-strong px-3 py-2.5 has-[:checked]:border-accent has-[:checked]:bg-red-50 ${
-                              m.available ? "cursor-pointer" : "opacity-60"
-                            }`}
+                            className={`${choice} ${m.available ? "" : "cursor-not-allowed opacity-60"}`}
                           >
                             <input
                               type="radio"
@@ -380,14 +373,14 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
                               checked={selectedMethod ? methodKey(selectedMethod) === methodKey(m) : false}
                               disabled={!m.available || pending}
                               onChange={() => chooseMethod(methodKey(m))}
-                              className="size-5 shrink-0 accent-accent"
+                              className={radio}
                             />
                             <span className="flex-1 text-sm">
                               <span className="block font-semibold">{m.carrier_title}</span>
                               <span className="block text-xs leading-4 text-fg-secondary">{m.method_title}</span>
                               {m.error_message && <span className="block text-xs text-danger">{m.error_message}</span>}
                             </span>
-                            <span className="text-sm font-semibold whitespace-nowrap">
+                            <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
                               {m.price_incl_tax.value === 0 ? "Offerte" : formatPrice(m.price_incl_tax)}
                             </span>
                           </label>
@@ -404,7 +397,7 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
                         setError(null);
                         setStep("payment");
                       }}
-                      className={`${btnPrimary} mt-4`}
+                      className={`${cta} mt-6`}
                     >
                       Continuer vers le paiement
                       <Icon name="arrow-right" size={16} />
@@ -416,13 +409,13 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
           )}
 
           {/* 3. Paiement */}
-          <StepCard index={cart.is_virtual ? 2 : 3} icon="card" title="Paiement" active={step === "payment"} done={false}>
+          <StepCard index={cart.is_virtual ? 2 : 3} title="Paiement" active={step === "payment"} done={false}>
             <div className="flex flex-col gap-5">
               <div>
-                <h3 className="mb-3 font-sans text-sm leading-5 font-semibold">Adresse de facturation</h3>
+                <h3 className={`${subTitle} mb-3`}>Adresse de facturation</h3>
                 {!cart.is_virtual && (
                   <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-                    <input type="checkbox" checked={sameAsShipping} onChange={(e) => setSameAsShipping(e.target.checked)} className="size-5 shrink-0 accent-accent" />
+                    <input type="checkbox" checked={sameAsShipping} onChange={(e) => setSameAsShipping(e.target.checked)} className="size-5 shrink-0 accent-navy-900" />
                     Mon adresse de facturation est identique à mon adresse de livraison
                   </label>
                 )}
@@ -443,7 +436,7 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
               </div>
 
               <div>
-                <h3 className="mb-3 font-sans text-sm leading-5 font-semibold">Carte bancaire</h3>
+                <h3 className={`${subTitle} mb-3`}>Carte bancaire</h3>
                 {error && step === "payment" && <div className="mb-3"><Alert>{error}</Alert></div>}
                 {stripe ? (
                   <StripePayment
@@ -472,38 +465,35 @@ export function CheckoutApp({ initialCart, initialNotice = null, countries, stri
 function OrderSummary({ cart }: { cart: Cart }) {
   const n = cart.total_quantity;
   return (
-    <aside className="flex flex-col gap-3 lg:sticky lg:top-4" aria-label="Récapitulatif de la commande">
-      <section className={`${card} p-4`}>
+    <aside className="flex flex-col gap-6 lg:sticky lg:top-6" aria-label="Récapitulatif de la commande">
+      <section className={summaryBox}>
         <div className="mb-2 flex items-center gap-2">
-          <h2 className={`${cardTitle} flex-1`}>
-            <Icon name="file" size={18} className="text-gold-700" />
-            Récapitulatif
-          </h2>
-          <Link href="/checkout/cart" className="inline-flex min-h-11 items-center text-xs leading-4 font-semibold text-accent-text hover:underline">
+          <h2 className={`${cardTitle} flex-1`}>Récapitulatif</h2>
+          <Link href="/checkout/cart" className={textLink}>
             Modifier le panier
           </Link>
         </div>
-        <details className="group mb-2 border-b border-line pb-2" open>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
+        <details className="group mb-3 border-y border-line" open>
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-[12px] font-semibold tracking-[0.08em] uppercase [&::-webkit-details-marker]:hidden">
             <span className="flex-1">{n} article{n > 1 ? "s" : ""} dans le panier</span>
             <Icon name="chevron-down" size={16} className="transition-transform group-open:rotate-180" />
           </summary>
-          <ul className="flex flex-col gap-3 py-2">
+          <ul className="flex flex-col gap-4 pt-1 pb-4">
             {cart.items.map((item) => {
               const img = itemImage(item);
               const opts = itemOptions(item);
               return (
                 <li key={item.uid} className="flex gap-3">
-                  <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-surface-subtle">
+                  <div className="flex aspect-portrait w-14 shrink-0 items-center justify-center overflow-hidden bg-white p-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {img && <img src={img} alt="" width={48} height={48} className="max-h-full max-w-full object-contain" />}
+                    {img && <img src={img} alt="" width={56} height={70} className="max-h-full max-w-full object-contain" />}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] leading-[18px] font-semibold">{item.product.name}</p>
+                    <p className="font-display text-[15px] leading-5 font-medium">{item.product.name}</p>
                     {opts && <p className="text-xs leading-4 text-fg-secondary">{opts}</p>}
                     <p className="text-xs leading-4 text-fg-secondary">Qté {item.quantity}</p>
                   </div>
-                  <p className="text-[13px] font-semibold whitespace-nowrap">{formatPrice(item.prices.row_total_including_tax)}</p>
+                  <p className="text-[13px] font-semibold whitespace-nowrap tabular-nums">{formatPrice(item.prices.row_total_including_tax)}</p>
                 </li>
               );
             })}
@@ -512,7 +502,7 @@ function OrderSummary({ cart }: { cart: Cart }) {
         <Totals cart={cart} />
         {cart.myca_free_relay && !cart.is_virtual && <RelayProgress relay={cart.myca_free_relay} />}
         {cart.applied_coupons?.[0] && (
-          <p className="mt-3 inline-flex items-center gap-1 rounded-pill bg-success-bg px-2.5 py-[3px] text-xs leading-4 font-semibold text-success">
+          <p className="mt-4 inline-flex items-center gap-1 bg-success-bg px-2.5 py-1 text-xs leading-4 font-semibold text-success">
             <Icon name="tag" size={14} />
             Code appliqué : {cart.applied_coupons[0].code}
           </p>

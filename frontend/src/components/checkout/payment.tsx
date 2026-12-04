@@ -3,11 +3,12 @@
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { loadStripe, type Stripe, type StripeElementsOptions } from "@stripe/stripe-js";
 import { useId, useMemo, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { placeOrder, type PlaceOrderResult } from "@/app/actions/checkout";
 import { formatPrice } from "./format";
 import type { Cart, CartAddress, SavedCard } from "@/lib/checkout";
-import { Alert, btnPrimary } from "./ui";
+import { Alert, choice, ctaAccent, radio } from "./ui";
 
 /** Chargement unique de Stripe.js par clé publique (la clé vient de getStripeConfiguration côté serveur). */
 const stripeCache = new Map<string, Promise<Stripe | null>>();
@@ -16,22 +17,33 @@ function getStripe(key: string) {
   return stripeCache.get(key)!;
 }
 
-/** Couleurs et rayons MYCA dans le formulaire de carte hébergé par Stripe. */
+/**
+ * Formulaire de carte hébergé par Stripe, aux couleurs du site : angles droits, marine (jetons de globals.css),
+ * champs de 48 px et libellés en capitales espacées comme les champs du tunnel. Inter si elle est installée,
+ * sinon la police système (aucune police tierce chargée dans l'iframe).
+ */
 const appearance: StripeElementsOptions["appearance"] = {
   theme: "stripe",
   variables: {
-    colorPrimary: "#d71920",
+    colorPrimary: "#0f1b35",
     colorText: "#111827",
     colorTextSecondary: "#4b5563",
+    colorTextPlaceholder: "#858d9a",
     colorDanger: "#b3121a",
-    borderRadius: "8px",
+    colorBackground: "#ffffff",
+    borderRadius: "0px",
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
     fontSizeBase: "15px",
+    spacingUnit: "4px",
   },
   rules: {
-    ".Input": { border: "1px solid #858d9a", boxShadow: "none" },
-    ".Input:focus": { border: "1px solid #d71920", boxShadow: "0 0 0 2px rgb(215 25 32 / 0.3)" },
-    ".Label": { fontWeight: "600", fontSize: "13px" },
+    ".Input": { border: "1px solid #858d9a", boxShadow: "none", padding: "13px 14px" },
+    ".Input:hover": { border: "1px solid #4b5563" },
+    ".Input:focus": { border: "1px solid #0f1b35", boxShadow: "0 0 0 1px #0f1b35" },
+    ".Input--invalid": { border: "1px solid #b3121a", boxShadow: "none" },
+    ".Label": { fontWeight: "600", fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase", color: "#111827" },
+    ".Tab": { border: "1px solid #d1d5db", boxShadow: "none" },
+    ".Tab--selected": { border: "1px solid #0f1b35", boxShadow: "0 0 0 1px #0f1b35" },
   },
 };
 
@@ -191,7 +203,14 @@ function PaymentForm({ cart, savedCards, canSave, prepare, onOutcome }: Props) {
         return;
       }
       await finish(result);
-    } catch {
+    } catch (e) {
+      // La redirection vers la page de confirmation (completeOrder) passe par une erreur interne de Next :
+      // ce n'est pas un échec de paiement, on n'affiche donc aucun message.
+      try {
+        unstable_rethrow(e);
+      } catch {
+        return;
+      }
       setError("Le paiement n’a pas pu aboutir. Réessayez.");
     } finally {
       setBusy(false);
@@ -202,11 +221,11 @@ function PaymentForm({ cart, savedCards, canSave, prepare, onOutcome }: Props) {
     <form onSubmit={submit} className="flex flex-col gap-4" aria-busy={busy}>
       {savedCards.length > 0 && (
         <fieldset>
-          <legend id={groupId} className="mb-2 text-[13px] leading-[18px] font-semibold text-fg">Mes cartes enregistrées</legend>
+          <legend id={groupId} className="mb-3 text-[12px] leading-4 font-semibold tracking-[0.08em] text-fg uppercase">Mes cartes enregistrées</legend>
           <div className="flex flex-col gap-2">
             {savedCards.map((c) => (
-              <label key={c.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-line-strong px-3 py-2 has-[:checked]:border-accent has-[:checked]:bg-red-50">
-                <input type="radio" name="saved_card" value={c.id} checked={selected === c.id} onChange={() => setSelected(c.id)} className="size-5 accent-accent" />
+              <label key={c.id} className={choice}>
+                <input type="radio" name="saved_card" value={c.id} checked={selected === c.id} onChange={() => setSelected(c.id)} className={radio} />
                 <Icon name="card" size={18} className="shrink-0 text-fg-secondary" />
                 <span className="flex-1 text-sm">
                   <span className="font-semibold">{BRANDS[c.brand ?? ""] ?? c.brand ?? "Carte"}</span> {c.label}
@@ -216,8 +235,8 @@ function PaymentForm({ cart, savedCards, canSave, prepare, onOutcome }: Props) {
                 )}
               </label>
             ))}
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-line-strong px-3 py-2 has-[:checked]:border-accent has-[:checked]:bg-red-50">
-              <input type="radio" name="saved_card" value="new" checked={selected === "new"} onChange={() => setSelected("new")} className="size-5 accent-accent" />
+            <label className={choice}>
+              <input type="radio" name="saved_card" value="new" checked={selected === "new"} onChange={() => setSelected("new")} className={radio} />
               <Icon name="plus" size={18} className="shrink-0 text-fg-secondary" />
               <span className="text-sm font-semibold">Nouvelle carte</span>
             </label>
@@ -226,7 +245,7 @@ function PaymentForm({ cart, savedCards, canSave, prepare, onOutcome }: Props) {
       )}
 
       <div hidden={selected !== "new"} className="flex flex-col gap-3">
-        {!ready && <div className="h-28 animate-pulse rounded-md bg-surface-subtle" aria-hidden="true" />}
+        {!ready && <div className="h-28 animate-pulse bg-surface-subtle" aria-hidden="true" />}
         <PaymentElement
           onReady={() => setReady(true)}
           options={{
@@ -238,7 +257,7 @@ function PaymentForm({ cart, savedCards, canSave, prepare, onOutcome }: Props) {
         />
         {canSave && (
           <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-            <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} className="size-5 shrink-0 accent-accent" />
+            <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} className="size-5 shrink-0 accent-navy-900" />
             Enregistrer cette carte pour mes prochains achats
           </label>
         )}
@@ -246,7 +265,7 @@ function PaymentForm({ cart, savedCards, canSave, prepare, onOutcome }: Props) {
 
       {error && <Alert>{error}</Alert>}
 
-      <button type="submit" disabled={!stripe || busy || (selected === "new" && !ready)} className={`${btnPrimary} w-full min-h-12 text-base`}>
+      <button type="submit" disabled={!stripe || busy || (selected === "new" && !ready)} className={`${ctaAccent} w-full min-h-14 text-[13px]`}>
         <Icon name="lock" size={18} />
         {busy ? "Paiement en cours…" : `Valider et payer ${total}`}
       </button>
