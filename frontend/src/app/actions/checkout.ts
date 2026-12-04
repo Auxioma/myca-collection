@@ -8,6 +8,7 @@ import { CART_COOKIE } from "@/lib/cart";
 import { str, type FormState } from "@/lib/forms";
 import { CART_FIELDS, currentCart, LAST_ORDER_COOKIE, type Cart } from "@/lib/checkout";
 import { gql, MagentoError } from "@/lib/magento";
+import { lhref } from "@/lib/i18n/server";
 
 /**
  * Étapes du tunnel de commande headless. Chaque action agit sur le panier courant (jeton client ou cookie invité)
@@ -212,7 +213,7 @@ export async function completeOrder(orderNumber: string, email: string | null): 
     maxAge: 60 * 60 * 24,
   });
   jar.delete(CART_COOKIE);
-  redirect("/checkout/onepage/success");
+  redirect(await lhref("/checkout/onepage/success"));
 }
 
 function orderFailure(message: string): PlaceOrderResult {

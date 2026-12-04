@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useEffect } from "react";
 import { Icon } from "@/components/icon";
+import { LanguageMenu } from "@/components/i18n/language-switcher";
+import { useDict } from "@/lib/i18n/client";
 import { CartLink } from "./mini-cart";
 import { useUi } from "./ui-store";
 
@@ -15,17 +17,18 @@ const iconBtn =
  */
 export function SearchButton({ variant = "icon", className = "" }: { variant?: "icon" | "field"; className?: string }) {
   const { searchOpen, toggleSearch } = useUi();
+  const d = useDict();
   if (variant === "field") {
     return (
       <button
         type="button"
         onClick={toggleSearch}
-        aria-label="Rechercher"
+        aria-label={d.header.search}
         aria-expanded={searchOpen}
         className={`group h-11 w-full max-w-64 items-center gap-3 border-b border-line-strong text-start text-fg-muted transition-colors duration-150 hover:border-fg hover:text-fg focus-visible:outline-navy-900 ${className}`}
       >
         <Icon name="search" size={20} className="shrink-0 text-fg" />
-        <span className="flex-1 truncate text-[13px] tracking-wide" aria-hidden="true">Rechercher</span>
+        <span className="flex-1 truncate text-[13px] tracking-wide" aria-hidden="true">{d.header.search}</span>
         <kbd className="hidden font-sans text-[11px] text-fg-muted xl:inline" aria-hidden="true">Ctrl K</kbd>
       </button>
     );
@@ -34,7 +37,7 @@ export function SearchButton({ variant = "icon", className = "" }: { variant?: "
     <button
       type="button"
       onClick={toggleSearch}
-      aria-label="Rechercher"
+      aria-label={d.header.search}
       aria-expanded={searchOpen}
       className={`${iconBtn} inline-flex ${className}`}
     >
@@ -59,6 +62,7 @@ export function HeaderActions({
   className?: string;
 }) {
   const { toggleSearch } = useUi();
+  const d = useDict();
 
   useEffect(() => {
     if (!shortcut) return;
@@ -75,10 +79,11 @@ export function HeaderActions({
   return (
     <div className={`flex items-center justify-end ${className}`}>
       {withSearch && <SearchButton />}
-      <Link href="/customer/account" aria-label="Mon compte" className={`${iconBtn} hidden lg:inline-flex`}>
+      <LanguageMenu className="hidden lg:block" />
+      <Link href="/customer/account" aria-label={d.header.account} className={`${iconBtn} hidden lg:inline-flex`}>
         <Icon name="user" />
       </Link>
-      <Link href="/wishlist" aria-label="Mes favoris" className={`${iconBtn} hidden md:inline-flex`}>
+      <Link href="/wishlist" aria-label={d.header.wishlist} className={`${iconBtn} hidden md:inline-flex`}>
         <Icon name="heart" />
       </Link>
       <CartLink className={`${iconBtn} inline-flex`} badge={cartBadge} />

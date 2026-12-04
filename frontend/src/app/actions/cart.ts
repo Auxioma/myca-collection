@@ -5,6 +5,7 @@ import { CART_COOKIE, ensureCart } from "@/lib/cart";
 import { currentCart } from "@/lib/checkout";
 import { str, type FormState } from "@/lib/forms";
 import { gql, MagentoError } from "@/lib/magento";
+import { getDictionary } from "@/lib/i18n/server";
 
 export type AddToCartResult = { ok: boolean; message: string; quantity?: number };
 
@@ -47,10 +48,12 @@ export async function addToCart(sku: string, selectedOptions: string[], quantity
     }
     const errors = data.addProductsToCart.user_errors;
     if (errors.length) return { ok: false, message: errors[0].message };
-    return { ok: true, message: "Produit ajouté au panier.", quantity: data.addProductsToCart.cart.total_quantity };
+    const d = await getDictionary();
+    return { ok: true, message: d.product.added, quantity: data.addProductsToCart.cart.total_quantity };
   } catch (e) {
     console.error("addToCart", sku, e instanceof Error ? e.message : e);
-    return { ok: false, message: "L’ajout au panier a échoué, réessayez." };
+    const d = await getDictionary();
+    return { ok: false, message: d.product.addFailed };
   }
 }
 

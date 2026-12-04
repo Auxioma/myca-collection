@@ -6,6 +6,7 @@ import { customerGql } from "@/lib/auth";
 import { MagentoError } from "@/lib/magento";
 import { str, type FormState } from "@/lib/forms";
 import { CLAIM_MUTATION, RELEASE_MUTATION } from "@/lib/passport";
+import { lhref } from "@/lib/i18n/server";
 
 /** « Mes passeports MYCA » : ajout par code, retrait de la liste. Jeton relu côté serveur. */
 
@@ -39,7 +40,7 @@ export async function claimFromPassportPage(formData: FormData) {
   } catch (e) {
     if (!(e instanceof MagentoError)) throw e;
   }
-  redirect(ok ? "/passeport/mes?ajoute=1" : "/passeport/mes?erreur=1");
+  redirect(await lhref(ok ? "/passeport/mes?ajoute=1" : "/passeport/mes?erreur=1"));
 }
 
 export async function releasePassport(_: FormState, formData: FormData): Promise<FormState> {

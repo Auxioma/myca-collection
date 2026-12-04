@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useActionState } from "react";
 import { changeEmail, changePassword, saveAddress, setNewsletter, updateProfile } from "@/app/actions/account";
 import type { Address, Country } from "@/lib/account";

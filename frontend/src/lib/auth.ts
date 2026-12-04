@@ -2,6 +2,8 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { gql, MagentoError } from "./magento";
+import { localePath } from "./i18n/locales";
+import { currentLang } from "./i18n/server";
 
 /**
  * Session client : le jeton Magento (generateCustomerToken) est gardé dans un cookie httpOnly du front.
@@ -31,13 +33,20 @@ export async function clearToken() {
   (await cookies()).delete(TOKEN_COOKIE);
 }
 
-/** Jeton obligatoire : sans jeton, retour à la page de connexion. */
+/** Jeton obligatoire : sans jeton, retour à la page de connexion (dans la langue du visiteur). */
 export async function requireToken(next?: string): Promise<string> {
   const token = await getToken();
-  if (!token) redirect(loginHref(next));
+  if (!token) {
+    const lang = await currentLang();
+    redirect(localePath(lang, loginHref(next && localePath(lang, next))));
+  }
   return token;
 }
 
+/**
+ * Adresse de la page de connexion avec retour (next), sans préfixe de langue : passer par localePath / le composant
+ * Link pour la langue. `next` doit déjà être dans la langue du visiteur (/en/wishlist).
+ */
 export const loginHref = (next?: string) =>
   next ? `${LOGIN_PATH}?next=${encodeURIComponent(next)}` : LOGIN_PATH;
 
@@ -51,7 +60,9 @@ export async function customerGql<T>(query: string, variables?: Record<string, u
     return await gql<T>(query, { variables, token, strict: true });
   } catch (e) {
     if (e instanceof MagentoError && e.isAuth) {
-      redirect(`/customer/account/session-expired${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+      const lang = await currentLang();
+      const back = next && localePath(lang, next);
+      redirect(localePath(lang, `/customer/account/session-expired${back ? `?next=${encodeURIComponent(back)}` : ""}`));
     }
     throw e;
   }

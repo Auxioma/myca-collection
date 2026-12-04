@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { cache, Suspense } from "react";
 import { Icon, type IconName } from "@/components/icon";
 import { Logo } from "@/components/layout/logo";
@@ -13,6 +13,7 @@ import {
   Tricolore,
 } from "@/components/layout/space-chrome";
 import { getPartnerSpace } from "@/lib/partner";
+import { lhref } from "@/lib/i18n/server";
 
 /** Une seule requête mycaPartnerSpace par rendu, partagée par l'en-tête, le menu latéral et le pied de page. */
 const partnerSpace = cache(getPartnerSpace);
@@ -157,7 +158,8 @@ async function PartnerCustomerName() {
 }
 
 /** En-tête « Partenaire B2B » : logo, titre (≥ 1536 px), recherche (≥ 768 px), aide, compte boutique. */
-export function PartnerHeader() {
+export async function PartnerHeader() {
+  const formAction = await lhref("/recherche");
   return (
     <header className="relative z-30 bg-shell text-white">
       <div className="flex items-center gap-3 px-2 py-2 md:gap-5 md:px-6 md:py-3">
@@ -165,7 +167,7 @@ export function PartnerHeader() {
         <SpaceDivider />
         <p className="hidden font-display text-[22px] leading-7 font-semibold whitespace-nowrap 2xl:block">Espace Partenaire B2B</p>
         <form
-          action="/recherche"
+          action={formAction}
           method="get"
           role="search"
           className="ms-auto hidden h-9 w-full max-w-[420px] items-center gap-2.5 rounded-pill border border-white/35 bg-white/10 px-4 md:flex 2xl:ms-0"

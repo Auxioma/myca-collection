@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 
 /** État vide des listes (aucun résultat, filtres trop restrictifs). */
 export function EmptyState({

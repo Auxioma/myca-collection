@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getCategoriesByUrlKeys, getMenu } from "@/lib/catalog";
 import { getCartQuantity } from "@/lib/cart";
 import { HEADER_REASSURANCE, PRODUCT_TYPE_KEYS } from "@/lib/site";
+import { getI18n } from "@/lib/i18n/server";
 import { Icon } from "@/components/icon";
 import { Logo } from "./logo";
 import { DesktopNav } from "./desktop-nav";
@@ -11,28 +12,29 @@ import { HeaderObserver } from "./header-observer";
 import { SearchPanel } from "./search-panel";
 
 async function CartCount() {
-  const quantity = await getCartQuantity();
+  const [quantity, { d, tn }] = await Promise.all([getCartQuantity(), getI18n()]);
   if (!quantity) return null;
   return (
     <span className="absolute top-1.5 right-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-pill bg-brand-red px-1 text-[10px] leading-none font-bold text-white tabular-nums ring-2 ring-surface">
-      {quantity}
-      <span className="sr-only"> article{quantity > 1 ? "s" : ""} dans le panier</span>
+      <span aria-hidden="true">{quantity}</span>
+      <span className="sr-only">{tn(d.header.cartCount, quantity)}</span>
     </span>
   );
 }
 
 /** Bandeau d'annonce : les engagements de lib/site.ts, en fondu successif en mobile, alignés en desktop. */
-function AnnouncementBar() {
+async function AnnouncementBar() {
+  const { d } = await getI18n();
   return (
-    <section aria-label="Nos engagements" className="bg-shell text-white">
+    <section aria-label={d.common.ourCommitments} className="bg-shell text-white">
       <ul className="relative mx-auto flex h-8 max-w-[1600px] items-center justify-center overflow-hidden px-4 lg:h-9 lg:gap-12 lg:px-10">
         {HEADER_REASSURANCE.map((item) => (
-          <li key={item.title} className="myca-announce-item flex items-center justify-center gap-2 lg:static">
+          <li key={item.key} className="myca-announce-item flex items-center justify-center gap-2 lg:static">
             <Icon name={item.icon} size={14} className="shrink-0 text-gold-400" />
             <span className="truncate text-[11px] leading-4 font-medium tracking-[0.12em] uppercase lg:overflow-visible">
-              {item.title}
+              {d.reassurance[item.key].title}
             </span>
-            <span className="sr-only 2xl:not-sr-only 2xl:text-[11px] 2xl:leading-4 2xl:whitespace-nowrap 2xl:text-white/60">{item.text}</span>
+            <span className="sr-only 2xl:not-sr-only 2xl:text-[11px] 2xl:leading-4 2xl:whitespace-nowrap 2xl:text-white/60">{d.reassurance[item.key].text}</span>
           </li>
         ))}
       </ul>

@@ -1,5 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { formatPriceIn } from "./i18n/format";
+import { DEFAULT_LOCALE, type Locale } from "./i18n/locales";
 import { gql } from "./magento";
 
 /* ------------------------------------------------------------------ Types */
@@ -26,7 +28,8 @@ export type ProductCard = {
   badge?: Badge | null;
 };
 
-export type Badge = { label: string; tone: "danger" | "info" | "neutral" };
+/** Badge de carte produit : genre (traduit à l'affichage) et, pour une remise, son libellé chiffré (−20 %). */
+export type Badge = { kind: "out" | "sale" | "best" | "new"; label?: string; tone: "danger" | "info" | "neutral" };
 
 export type CategoryNode = {
   uid: string;
@@ -128,6 +131,11 @@ const PRODUCT_CARD = /* GraphQL */ `
   }
 `;
 
+/*
+ * Langue : chaque requête part vers la vue de magasin de la langue de la page (gql lit le paramètre racine [lang]).
+ * Dans les fonctions "use cache" ci-dessous, cette lecture ajoute la langue à la clé de cache : une entrée par langue.
+ */
+
 /* ------------------------------------------------ Libellés d'options */
 
 /** Libellés des options d'attributs (ex. myca_collection 44 → « Grèce – Poseidon »). */
@@ -158,16 +166,16 @@ export function withBadges<T extends ProductCard>(items: T[]): T[] {
 
 /** Badge d'une carte produit, mêmes règles que Myca\Core\ViewModel\ProductBadge. */
 export function productBadge(p: ProductCard): Badge | null {
-  if (p.stock_status === "OUT_OF_STOCK") return { label: "Rupture", tone: "neutral" };
+  if (p.stock_status === "OUT_OF_STOCK") return { kind: "out", tone: "neutral" };
   const { final_price, regular_price } = p.price_range.minimum_price;
   if (regular_price.value > 0 && final_price.value < regular_price.value) {
-    return { label: `\u2212${Math.round((1 - final_price.value / regular_price.value) * 100)}\u202F%`, tone: "danger" };
+    return { kind: "sale", label: `\u2212${Math.round((1 - final_price.value / regular_price.value) * 100)}\u202F%`, tone: "danger" };
   }
-  if (p.myca_best_seller) return { label: "Best-seller", tone: "danger" };
+  if (p.myca_best_seller) return { kind: "best", tone: "danger" };
   const now = Date.now();
   const from = p.new_from_date ? Date.parse(p.new_from_date) : null;
   const to = p.new_to_date ? Date.parse(p.new_to_date) + 86_400_000 : null;
-  if ((from || to) && (!from || from <= now) && (!to || now < to)) return { label: "Nouveau", tone: "info" };
+  if ((from || to) && (!from || from <= now) && (!to || now < to)) return { kind: "new", tone: "info" };
   return null;
 }
 
@@ -478,11 +486,9 @@ export async function getCmsPage(identifier: string): Promise<CmsPage | null> {
 
 /* --------------------------------------------------------- Formatage */
 
-const euro = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
-
-export function formatPrice(money: Money): string {
-  if (money.currency === "EUR") return euro.format(money.value);
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: money.currency }).format(money.value);
+/** Prix au format de la langue (français par défaut ; dans un Server Component, préférer getI18n().price). */
+export function formatPrice(money: Money, lang: Locale = DEFAULT_LOCALE): string {
+  return formatPriceIn(money, lang);
 }
 
 /**

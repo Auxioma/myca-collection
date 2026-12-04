@@ -1,7 +1,9 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
+import { getI18n } from "@/lib/i18n/server";
 
 /** Contenu de la page 404 du site public (bandeau gris, surtitre, titre Fraunces, deux actions). */
-export function NotFoundView() {
+export async function NotFoundView() {
+  const { d } = await getI18n();
   return (
     <section className="relative overflow-hidden bg-surface-subtle">
       <span
@@ -17,18 +19,18 @@ export function NotFoundView() {
             <span className="h-0.5 w-4 bg-gray-300" />
             <span className="h-0.5 w-4 bg-brand-red" />
           </span>
-          <p className="type-overline text-accent-text">Erreur 404</p>
+          <p className="type-overline text-accent-text">{d.notFound.overline}</p>
         </div>
-        <h1 className="type-display-l max-w-[18ch] text-fg">Cette page n’existe pas</h1>
+        <h1 className="type-display-l max-w-[18ch] text-fg">{d.notFound.title}</h1>
         <p className="type-body mt-4 max-w-md text-fg-secondary">
-          Le lien est peut-être erroné ou la page a été déplacée. Continuez vos achats depuis l’accueil ou nos collections.
+          {d.notFound.text}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/" className="btn btn-primary">
-            Retour à l’accueil
+            {d.notFound.home}
           </Link>
           <Link href="/collections" className="btn btn-outline">
-            Nos collections
+            {d.notFound.collections}
           </Link>
         </div>
       </div>

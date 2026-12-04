@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { cacheLife } from "next/cache";
 import { Icon } from "@/components/icon";
 import { Logo } from "@/components/layout/logo";

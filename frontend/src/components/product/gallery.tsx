@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
+import { useDict } from "@/lib/i18n/client";
+import { t } from "@/lib/i18n/t";
 
 type Image = { url: string; label: string | null };
 
@@ -34,6 +36,7 @@ function useNaturalWidths() {
  * (dialogue modal : Échap pour fermer, flèches pour naviguer, retour du focus sur le visuel d'origine).
  */
 export function Gallery({ images, name }: { images: Image[]; name: string }) {
+  const p = useDict().product;
   const [active, setActive] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -90,13 +93,13 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
     <div className="min-w-0">
       {/* Mobile / tablette : bande défilante pleine largeur. */}
       <div className="relative -mx-4 md:-mx-10 lg:hidden">
-        <ul ref={trackRef} aria-label="Vues du produit" className="myca-scroll-row flex snap-x snap-mandatory overflow-x-auto">
+        <ul ref={trackRef} aria-label={p.views} className="myca-scroll-row flex snap-x snap-mandatory overflow-x-auto">
           {images.map((img, i) => (
             <li key={img.url} data-index={i} className="w-full shrink-0 snap-center">
               <button
                 type="button"
                 onClick={(e) => open(e, i)}
-                aria-label={`Agrandir la vue ${i + 1}${multiple ? ` sur ${count}` : ""}`}
+                aria-label={t(multiple ? p.zoomViewOf : p.zoomView, { n: i + 1, count })}
                 className="flex aspect-portrait w-full items-center justify-center bg-gray-100 px-8 md:aspect-square"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -123,7 +126,7 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
                   key={img.url}
                   type="button"
                   onClick={() => scrollTo(i)}
-                  aria-label={`Afficher la vue ${i + 1}`}
+                  aria-label={t(p.showView, { n: i + 1 })}
                   aria-current={i === active ? "true" : undefined}
                   className="flex h-6 w-7 items-center justify-center"
                 >
@@ -141,13 +144,13 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
       {/* Desktop : rail de vignettes et grand visuel. */}
       <div className="hidden gap-4 lg:flex">
         {multiple && (
-          <ul className="flex w-18 shrink-0 flex-col gap-3" aria-label="Vues du produit">
+          <ul className="flex w-18 shrink-0 flex-col gap-3" aria-label={p.views}>
             {images.map((img, i) => (
               <li key={img.url}>
                 <button
                   type="button"
                   onClick={() => setActive(i)}
-                  aria-label={`Vue ${i + 1}`}
+                  aria-label={t(p.view, { n: i + 1 })}
                   aria-current={i === active ? "true" : undefined}
                   className="relative flex aspect-portrait w-full items-center justify-center bg-gray-100 p-1.5 opacity-60 transition-opacity duration-200 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:after:bg-navy-900"
                 >
@@ -161,7 +164,7 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
         <button
           type="button"
           onClick={(e) => open(e, active)}
-          aria-label={`Agrandir l’image : ${current.label || name}`}
+          aria-label={t(p.zoomImage, { name: current.label || name })}
           className="group relative flex aspect-portrait min-w-0 flex-1 cursor-zoom-in items-center justify-center overflow-hidden bg-gray-100 p-12 xl:p-16"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -180,7 +183,7 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
             className="absolute right-4 bottom-4 inline-flex items-center gap-2 bg-white px-3 py-2 text-[11px] font-semibold tracking-[0.14em] text-navy-900 uppercase opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
             aria-hidden="true"
           >
-            <Icon name="plus" size={14} /> Agrandir
+            <Icon name="plus" size={14} /> {p.zoom}
           </span>
         </button>
       </div>
@@ -188,7 +191,7 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
       {/* Visionneuse (dialogue modal natif : focus piégé, Échap). */}
       <dialog
         ref={dialogRef}
-        aria-label={`Visionneuse : ${name}`}
+        aria-label={t(p.viewer, { name })}
         onKeyDown={onDialogKey}
         onClose={() => triggerRef.current?.focus()}
         className="myca-lightbox m-0 h-dvh max-h-none w-screen max-w-none bg-white p-0 text-fg backdrop:bg-navy-950/40"
@@ -199,7 +202,7 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
             <button
               type="button"
               onClick={close}
-              aria-label="Fermer la visionneuse"
+              aria-label={p.closeViewer}
               className="inline-flex size-11 shrink-0 items-center justify-center transition-colors hover:bg-gray-100"
             >
               <Icon name="x" size={22} />
@@ -225,10 +228,10 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
             />
             {multiple && (
               <>
-                <button type="button" onClick={() => go(active - 1)} aria-label="Vue précédente" className="absolute left-2 inline-flex size-11 items-center justify-center bg-white md:left-6">
+                <button type="button" onClick={() => go(active - 1)} aria-label={p.prevView} className="absolute left-2 inline-flex size-11 items-center justify-center bg-white md:left-6">
                   <Icon name="chevron-left" size={20} />
                 </button>
-                <button type="button" onClick={() => go(active + 1)} aria-label="Vue suivante" className="absolute right-2 inline-flex size-11 items-center justify-center bg-white md:right-6">
+                <button type="button" onClick={() => go(active + 1)} aria-label={p.nextView} className="absolute right-2 inline-flex size-11 items-center justify-center bg-white md:right-6">
                   <Icon name="chevron-right" size={20} />
                 </button>
               </>

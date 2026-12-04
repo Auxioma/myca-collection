@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import type { RmaDetail, RmaRow, Tone } from "@/lib/rma";
 import { RmaIcon, type RmaIconName } from "./rma-icon";
 

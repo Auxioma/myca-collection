@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import {
   categoryHref,
   getMenu,
@@ -14,6 +14,7 @@ import { ProductGrid } from "./product-card";
 import { ListingLayout } from "./listing-controls";
 import { CollectionCards } from "@/components/home/sections";
 import { Icon } from "@/components/icon";
+import { getI18n } from "@/lib/i18n/server";
 
 export type ListingParams = Record<string, string | string[] | undefined>;
 
@@ -47,8 +48,9 @@ function CategoryHero({ category, crumbs }: { category: Category; crumbs: Crumb[
   );
 }
 
-function Pagination({ page, total, basePath, params }: { page: number; total: number; basePath: string; params: ListingParams }) {
+async function Pagination({ page, total, basePath, params }: { page: number; total: number; basePath: string; params: ListingParams }) {
   if (total <= 1) return null;
+  const { d } = await getI18n();
   const href = (p: number) => {
     const next = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== undefined && k !== "p") next.set(k, String(v));
@@ -57,9 +59,9 @@ function Pagination({ page, total, basePath, params }: { page: number; total: nu
   };
   const box = "inline-flex size-11 items-center justify-center text-sm tabular-nums transition-colors duration-200";
   return (
-    <nav aria-label="Pagination" className="mt-14 flex items-center justify-center gap-1 border-t border-line pt-8">
+    <nav aria-label={d.catalog.pagination} className="mt-14 flex items-center justify-center gap-1 border-t border-line pt-8">
       {page > 1 && (
-        <Link href={href(page - 1)} aria-label="Page précédente" className={`${box} text-fg-secondary hover:text-fg`}>
+        <Link href={href(page - 1)} aria-label={d.catalog.prevPage} className={`${box} text-fg-secondary hover:text-fg`}>
           <Icon name="chevron-left" size={18} />
         </Link>
       )}
@@ -74,7 +76,7 @@ function Pagination({ page, total, basePath, params }: { page: number; total: nu
         </Link>
       ))}
       {page < total && (
-        <Link href={href(page + 1)} aria-label="Page suivante" className={`${box} text-fg-secondary hover:text-fg`}>
+        <Link href={href(page + 1)} aria-label={d.catalog.nextPage} className={`${box} text-fg-secondary hover:text-fg`}>
           <Icon name="chevron-right" size={18} />
         </Link>
       )}
@@ -83,6 +85,7 @@ function Pagination({ page, total, basePath, params }: { page: number; total: nu
 }
 
 export async function CategoryView({ category, searchParams }: { category: Category; searchParams: ListingParams }) {
+  const { d } = await getI18n();
   const crumbs: Crumb[] = [
     ...(category.breadcrumbs ?? []).map((b) => ({ label: b.category_name, href: categoryHref(b.category_url_path) })),
     { label: category.name },
@@ -116,7 +119,7 @@ export async function CategoryView({ category, searchParams }: { category: Categ
       <CategoryHero category={category} crumbs={crumbs} />
       <div className="container-site">
         {children.length > 0 && (
-          <ul className="myca-scroll-row -mx-4 flex gap-2 overflow-x-auto px-4 pt-6 md:mx-0 md:flex-wrap md:px-0" aria-label="Sous-catégories">
+          <ul className="myca-scroll-row -mx-4 flex gap-2 overflow-x-auto px-4 pt-6 md:mx-0 md:flex-wrap md:px-0" aria-label={d.catalog.subcategories}>
             {children.map((c) => (
               <li key={c.uid} className="shrink-0">
                 <Link
@@ -135,9 +138,9 @@ export async function CategoryView({ category, searchParams }: { category: Categ
             <ProductGrid products={listing.items} collections={collections} priorityCount={4} withSidebar />
           ) : (
             <EmptyState
-              title="Aucun produit ne correspond à ces filtres."
-              text="Retirez un ou plusieurs filtres pour élargir la sélection."
-              action={{ href: basePath, label: "Effacer les filtres" }}
+              title={d.catalog.noMatch}
+              text={d.catalog.noMatchText}
+              action={{ href: basePath, label: d.catalog.clearFilters }}
             />
           )}
           <Pagination page={page} total={listing.page_info.total_pages} basePath={basePath} params={searchParams} />

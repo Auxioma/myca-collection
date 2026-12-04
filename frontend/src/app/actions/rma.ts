@@ -6,6 +6,7 @@ import { customerGql } from "@/lib/auth";
 import { gql, MagentoError } from "@/lib/magento";
 import { partnerGql } from "@/lib/partner";
 import { str, type FormState } from "@/lib/forms";
+import { lhref } from "@/lib/i18n/server";
 import {
   clearGuestCredentials,
   getGuestCredentials,
@@ -34,7 +35,7 @@ async function mutate(scope: RmaScope, field: string, input: Record<string, unkn
   const query = `mutation ($input: ${field.startsWith("mycaCreate") ? "MycaRmaCreateInput" : "MycaRmaActionInput"}!) { ${field}(input: $input) { id increment_id message } }`;
   if (scope === "guest") {
     const guest = await getGuestCredentials();
-    if (!guest) redirect(GUEST_PATH);
+    if (!guest) redirect(await lhref(GUEST_PATH));
     const data = await gql<Record<string, Result>>(query, { variables: { input: { ...input, guest } }, strict: true });
     return data[field];
   }
@@ -78,8 +79,8 @@ export async function createReturn(scope: RmaScope, _: FormState, formData: Form
     if (e instanceof MagentoError) return { error: errorMessage(e, "L’enregistrement de la demande a échoué."), values };
     throw e;
   }
-  if (scope === "partner") redirect(`/partenaire/retours?demande=${result.id}&nouvelle=1`);
-  redirect(`${scope === "guest" ? GUEST_PATH : "/retours"}/voir?id=${result.id}&nouvelle=1`);
+  if (scope === "partner") redirect(await lhref(`/partenaire/retours?demande=${result.id}&nouvelle=1`));
+  redirect(await lhref(`${scope === "guest" ? GUEST_PATH : "/retours"}/voir?id=${result.id}&nouvelle=1`));
 }
 
 /** Actions du demandeur : annuler, expedie, message ; boutique : client-rembourse. */
@@ -98,8 +99,8 @@ export async function returnAction(scope: RmaScope, _: FormState, formData: Form
     return { ok: result.message };
   }
   // Le bouton disparaît avec le changement d'état : le message « à jour » est affiché par la page (?maj=1).
-  if (scope === "partner") redirect(`/partenaire/retours?demande=${result.id}&maj=1`);
-  redirect(`${scope === "guest" ? GUEST_PATH : "/retours"}/voir?id=${result.id}&maj=1`);
+  if (scope === "partner") redirect(await lhref(`/partenaire/retours?demande=${result.id}&maj=1`));
+  redirect(await lhref(`${scope === "guest" ? GUEST_PATH : "/retours"}/voir?id=${result.id}&maj=1`));
 }
 
 /** Client sans compte : retrouver la commande (référence, nom, e-mail) avant de demander ou suivre un retour. */
@@ -119,10 +120,10 @@ export async function findGuestOrder(_: FormState, formData: FormData): Promise<
     throw e;
   }
   await setGuestCredentials(guest);
-  redirect(GUEST_PATH);
+  redirect(await lhref(GUEST_PATH));
 }
 
 export async function forgetGuestOrder() {
   await clearGuestCredentials();
-  redirect(GUEST_PATH);
+  redirect(await lhref(GUEST_PATH));
 }

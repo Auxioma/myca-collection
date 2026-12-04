@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/i18n/link";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/icon";
 import {
@@ -15,6 +14,7 @@ import {
 import { restoreCart } from "@/app/actions/cart";
 import type { Address, Country } from "@/lib/account";
 import { formatPrice } from "./format";
+import { useLocaleRouter } from "@/lib/i18n/client";
 import type { Cart, CartAddress, SavedCard } from "@/lib/checkout";
 import { itemImage, itemOptions } from "@/components/cart/cart-items";
 import { AddressFields, AddressText, readAddress } from "./address-form";
@@ -95,7 +95,7 @@ function StepCard({
 }
 
 export function CheckoutApp({ initialCart, initialNotice = null, countries, stripe, customer, savedCards }: Props) {
-  const router = useRouter();
+  const router = useLocaleRouter();
   const [cart, setCart] = useState(initialCart);
   const [step, setStep] = useState<Step>(() => initialStep(initialCart, customer));
   const [error, setError] = useState<string | null>(null);

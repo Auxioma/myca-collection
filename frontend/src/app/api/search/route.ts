@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { gql } from "@/lib/magento";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/locales";
 
 type Suggestion = {
   products: { name: string; url_key: string; image: string | null; price: number }[];
@@ -7,9 +8,14 @@ type Suggestion = {
   total: number;
 };
 
-/** Autocomplétion de la recherche : 5 produits et les catégories dont le nom correspond. */
+/**
+ * Autocomplétion de la recherche : 5 produits et les catégories dont le nom correspond.
+ * Hors des pages (pas de proxy ni de paramètre racine) : la langue arrive en paramètre (?lang=en).
+ */
 export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams.get("q")?.trim() ?? "";
+  const langParam = request.nextUrl.searchParams.get("lang");
+  const lang = isLocale(langParam) ? langParam : DEFAULT_LOCALE;
   if (q.length < 2) {
     return NextResponse.json({ products: [], categories: [], total: 0 } satisfies Suggestion);
   }
@@ -39,7 +45,7 @@ export async function GET(request: NextRequest) {
         categoryList(filters: { name: { match: $q } }) { name url_path }
       }
     `,
-    { variables: { q } },
+    { variables: { q }, lang },
   );
 
   return NextResponse.json({

@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/i18n/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { useUi } from "./ui-store";
+import { useI18n, useLocaleRouter } from "@/lib/i18n/client";
 
 type Suggestion = {
   products: { name: string; url_key: string; image: string | null; price: number }[];
@@ -12,8 +12,6 @@ type Suggestion = {
   total: number;
 };
 
-const POPULAR = ["Polo", "Tee-shirt", "Casquette", "España"];
-const euro = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 
 /**
  * Panneau de recherche sous l'en-tête, avec autocomplétion (combobox ARIA) :
@@ -21,7 +19,8 @@ const euro = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR"
  */
 export function SearchPanel() {
   const { searchOpen, setSearchOpen } = useUi();
-  const router = useRouter();
+  const router = useLocaleRouter();
+  const { d, lang, money, tn } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
   const [q, setQ] = useState("");
@@ -38,7 +37,7 @@ export function SearchPanel() {
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
+        const res = await fetch(`/api/search?q=${encodeURIComponent(term)}&lang=${lang}`, { signal: ctrl.signal });
         setResult({ term, data: await res.json() });
         setActive(-1);
       } catch {
@@ -49,7 +48,7 @@ export function SearchPanel() {
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [q]);
+  }, [q, lang]);
 
   if (!searchOpen) return null;
 
@@ -90,7 +89,7 @@ export function SearchPanel() {
       <div className="mx-auto max-w-3xl px-5 pt-5 pb-7 md:pt-8 md:pb-10">
         <form role="search" onSubmit={submit} className="flex items-center gap-3">
           <label className="relative flex-1">
-            <span className="sr-only">Rechercher un produit</span>
+            <span className="sr-only">{d.search.label}</span>
             <Icon name="search" size={22} className="pointer-events-none absolute top-1/2 left-0 -translate-y-1/2 text-fg" />
             <input
               ref={input}
@@ -98,7 +97,7 @@ export function SearchPanel() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder="Polo, tee-shirt, collection…"
+              placeholder={d.search.placeholder}
               role="combobox"
               aria-expanded={options.length > 0}
               aria-controls={listId}
@@ -112,18 +111,18 @@ export function SearchPanel() {
             type="button"
             onClick={() => setSearchOpen(false)}
             className="inline-flex size-12 shrink-0 items-center justify-center text-fg hover:text-navy-700"
-            aria-label="Fermer la recherche"
+            aria-label={d.search.close}
           >
             <Icon name="x" size={22} />
           </button>
         </form>
 
-        <div id={listId} role="listbox" aria-label="Suggestions" className="mt-6">
+        <div id={listId} role="listbox" aria-label={d.search.suggestions} className="mt-6">
           {!data && (
             <div>
-              <p className="type-overline mb-3 text-fg-muted">Recherches populaires</p>
+              <p className="type-overline mb-3 text-fg-muted">{d.search.popular}</p>
               <div className="flex flex-wrap gap-2">
-                {POPULAR.map((term) => (
+                {d.search.popularTerms.map((term) => (
                   <button
                     key={term}
                     type="button"
@@ -138,12 +137,12 @@ export function SearchPanel() {
           )}
 
           {data && options.length === 0 && (
-            <p className="text-sm text-fg-secondary">Aucun résultat pour « {q.trim()} ».</p>
+            <p className="text-sm text-fg-secondary">{d.search.noResult.replace("{q}", q.trim())}</p>
           )}
 
           {cats.length > 0 && (
             <div className="mb-4">
-              <p className="type-overline mb-2 text-fg-muted">Catégories</p>
+              <p className="type-overline mb-2 text-fg-muted">{d.search.categories}</p>
               {cats.map((c, i) => (
                 <Link
                   key={c.url_path}
@@ -162,7 +161,7 @@ export function SearchPanel() {
 
           {(data?.products.length ?? 0) > 0 && (
             <div>
-              <p className="type-overline mb-2 text-fg-muted">Produits</p>
+              <p className="type-overline mb-2 text-fg-muted">{d.search.products}</p>
               {data!.products.map((p, j) => {
                 const i = cats.length + j;
                 return (
@@ -181,7 +180,7 @@ export function SearchPanel() {
                       )}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
-                    <span className="text-sm font-semibold tabular-nums">{euro.format(p.price)}</span>
+                    <span className="text-sm font-semibold tabular-nums">{money(p.price)}</span>
                   </Link>
                 );
               })}
@@ -189,7 +188,7 @@ export function SearchPanel() {
                 href={`/recherche?q=${encodeURIComponent(q.trim())}`}
                 className="btn-link mt-3 text-fg"
               >
-                <span>Voir les {data!.total} résultats</span> <Icon name="arrow-right" size={16} />
+                <span>{tn(d.search.seeResults, data!.total)}</span> <Icon name="arrow-right" size={16} />
               </Link>
             </div>
           )}

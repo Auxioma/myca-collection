@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { lookupGuestOrder, type GuestOrder, type GuestOrderState } from "@/app/actions/guest-order";

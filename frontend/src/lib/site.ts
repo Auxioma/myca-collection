@@ -1,63 +1,70 @@
-/** Liens fixes du site public, repris du pied de page et du menu Hyvä. */
+import type { Dictionary } from "./i18n/dictionaries/fr";
 
-export const FOOTER_COLUMNS: { title: string; links: [string, string][] }[] = [
+/**
+ * Liens fixes du site public, repris du pied de page et du menu Hyvä. Les libellés sont dans les dictionnaires
+ * (footer.columns, footer.links, footer.legal) ; les chemins sont sans préfixe de langue (le composant Link l'ajoute).
+ */
+type FooterLinkKey = keyof Dictionary["footer"]["links"];
+
+export const FOOTER_COLUMNS: { key: keyof Dictionary["footer"]["columns"]; links: [FooterLinkKey, string][] }[] = [
   {
-    title: "Collections",
+    key: "collections",
     links: [
-      ["España – Hidalgo", "/collections/espana-hidalgo"],
-      ["England – Westminster", "/collections/england-westminster"],
-      ["Grèce – Poseidon", "/collections/grece-poseidon"],
-      ["France – Lys", "/collections/france-lys"],
-      ["MYCA Signature", "/myca-signature"],
+      ["espana", "/collections/espana-hidalgo"],
+      ["england", "/collections/england-westminster"],
+      ["greece", "/collections/grece-poseidon"],
+      ["france", "/collections/france-lys"],
+      ["signature", "/myca-signature"],
     ],
   },
   {
-    title: "La Marque",
+    key: "brand",
     links: [
-      ["Notre histoire", "/notre-histoire"],
-      ["Nos engagements", "/nos-engagements"],
-      ["Qualité & matières", "/qualite-matieres"],
-      ["Passeport du vêtement", "/passeport-du-vetement"],
+      ["story", "/notre-histoire"],
+      ["commitments", "/nos-engagements"],
+      ["quality", "/qualite-matieres"],
+      ["passport", "/passeport-du-vetement"],
     ],
   },
   {
-    title: "Aide & Services",
+    key: "help",
     links: [
-      ["Aide & services", "/aide"],
-      ["Contact / Service client", "/contact"],
-      ["Livraison", "/livraison"],
-      ["Retours & échanges", "/retours-echanges"],
-      ["FAQ", "/faq"],
-      ["Suivi de commande", "/sales/guest/form"],
-      ["Devenir partenaire", "/devenir-partenaire"],
+      ["help", "/aide"],
+      ["contact", "/contact"],
+      ["delivery", "/livraison"],
+      ["returns", "/retours-echanges"],
+      ["faq", "/faq"],
+      ["tracking", "/sales/guest/form"],
+      ["partner", "/devenir-partenaire"],
     ],
   },
 ];
 
-export const LEGAL_LINKS: [string, string][] = [
-  ["Mentions légales", "/mentions-legales"],
-  ["Conditions générales de vente", "/cgv"],
-  ["CGU", "/cgu"],
-  ["Politique de confidentialité", "/confidentialite"],
-  ["Cookies", "/cookies"],
-  ["Plan du site", "/plan-du-site"],
+export const LEGAL_LINKS: [keyof Dictionary["footer"]["legal"], string][] = [
+  ["notice", "/mentions-legales"],
+  ["terms", "/cgv"],
+  ["termsOfUse", "/cgu"],
+  ["privacy", "/confidentialite"],
+  ["cookies", "/cookies"],
+  ["sitemap", "/plan-du-site"],
 ];
 
+/** Engagements (textes : dictionnaire reassurance.*). */
 export const REASSURANCE = [
-  { icon: "truck", title: "Point relais offert", text: "dès 100 € TTC après remise*" },
-  { icon: "rotate-ccw", title: "Rétractation", text: "14 jours" },
-  { icon: "lock", title: "Paiement sécurisé", text: "Prestataire de paiement agréé" },
-  { icon: "badge-check", title: "Passeport", text: "d’authenticité" },
+  { icon: "truck", key: "relay" },
+  { icon: "rotate-ccw", key: "withdrawal" },
+  { icon: "lock", key: "payment" },
+  { icon: "badge-check", key: "passport" },
 ] as const;
 
 /** Types de produits mis en avant dans le méga-menu et sur l'accueil. */
 export const PRODUCT_TYPE_KEYS = ["polos", "tee-shirts", "sweats", "casquettes"];
 
-/** Bandeau de réassurance sous l'en-tête. */
+/** Bandeau de réassurance sous l'en-tête (textes : dictionnaire reassurance.*). */
 export const HEADER_REASSURANCE = [
-  { icon: "truck", title: "Point relais offert dès 100 € TTC*", text: "*après remise, destinations desservies" },
-  { icon: "rotate-ccw", title: "Retours & échanges", text: "Rétractation 14 jours, conditions en ligne" },
-  { icon: "lock", title: "Paiement sécurisé", text: "Prestataire de paiement agréé" },
+  { icon: "truck", key: "headerRelay" },
+  { icon: "rotate-ccw", key: "headerReturns" },
+  { icon: "lock", key: "headerPayment" },
 ] as const;
 
 /**
@@ -84,5 +91,7 @@ export function plainExcerpt(html: string | null | undefined, max = 160): string
   return text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
 }
 
-/** Champs Open Graph communs (les openGraph des pages remplacent celui du layout racine au lieu de le compléter). */
-export const OG_DEFAULTS = { siteName: "MYCA", locale: "fr_FR", type: "website" } as const;
+/*
+ * Champs Open Graph communs : ogDefaults(lang) dans lib/i18n/server.ts (les openGraph des pages remplacent celui du
+ * layout racine au lieu de le compléter).
+ */

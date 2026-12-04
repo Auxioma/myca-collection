@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { customerGql } from "./auth";
 import { MagentoError } from "./magento";
+import { lhref } from "@/lib/i18n/server";
 
 /**
  * Requêtes de l'espace partenaire B2B. Les résolveurs Magento (Myca_*) vérifient que le client du jeton
@@ -14,7 +15,7 @@ export async function partnerGql<T>(query: string, variables?: Record<string, un
   try {
     return await customerGql<T>(query, variables, next);
   } catch (e) {
-    if (e instanceof MagentoError && e.category === PARTNER_ACCESS) redirect("/customer/account?partenaire=refuse");
+    if (e instanceof MagentoError && e.category === PARTNER_ACCESS) redirect(await lhref("/customer/account?partenaire=refuse"));
     throw e;
   }
 }

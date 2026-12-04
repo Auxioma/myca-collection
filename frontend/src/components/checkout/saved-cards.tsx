@@ -8,6 +8,8 @@ import { addSavedCard, deleteSavedCard } from "@/app/actions/checkout";
 import type { FormState } from "@/lib/forms";
 import type { SavedCard } from "@/lib/checkout";
 import { Alert, btnPrimary, btnSecondary, card } from "./ui";
+import { useLang } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locales";
 
 const BRANDS: Record<string, string> = {
   visa: "Visa",
@@ -18,7 +20,7 @@ const BRANDS: Record<string, string> = {
 };
 
 let stripePromise: Promise<Stripe | null> | null = null;
-const getStripe = (key: string) => (stripePromise ??= loadStripe(key, { locale: "fr" }));
+const getStripe = (key: string, locale: Locale) => (stripePromise ??= loadStripe(key, { locale }));
 
 function CardRow({ c }: { c: SavedCard }) {
   const [state, action, pending] = useActionState<FormState, FormData>(deleteSavedCard, undefined);
@@ -96,6 +98,7 @@ function AddCardForm({ onDone }: { onDone: (saved: boolean) => void }) {
 
 /** Liste des cartes enregistrées, suppression et ajout d'une carte (Stripe Payment Element, mode « setup »). */
 export function SavedCards({ cards, stripeKey }: { cards: SavedCard[]; stripeKey: string | null }) {
+  const lang = useLang();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
   return (
@@ -126,8 +129,8 @@ export function SavedCards({ cards, stripeKey }: { cards: SavedCard[]; stripeKey
           <section className={`${card} p-4 shadow-card md:p-5`} aria-labelledby="add-card-title">
             <h2 id="add-card-title" className="mb-3 font-sans text-[15px] leading-5 font-semibold">Ajouter une carte</h2>
             <Elements
-              stripe={getStripe(stripeKey)}
-              options={{ mode: "setup", currency: "eur", paymentMethodCreation: "manual", allowedPaymentMethodTypes: ["card"], locale: "fr", appearance: { theme: "stripe", variables: { colorPrimary: "#d71920", borderRadius: "8px" } } }}
+              stripe={getStripe(stripeKey, lang)}
+              options={{ mode: "setup", currency: "eur", paymentMethodCreation: "manual", allowedPaymentMethodTypes: ["card"], locale: lang, appearance: { theme: "stripe", variables: { colorPrimary: "#d71920", borderRadius: "8px" } } }}
             >
               <AddCardForm
                 onDone={(saved) => {

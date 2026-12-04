@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useActionState } from "react";
 import { forgotPassword, login, register, resetPassword } from "@/app/actions/auth";
 import { Checkbox, Field, FormMessage, PasswordField, SubmitButton } from "./form-ui";

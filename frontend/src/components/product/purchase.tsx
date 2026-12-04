@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useRouter } from "next/navigation";
 import { Suspense, use, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { addToCart } from "@/app/actions/cart";
@@ -8,6 +8,7 @@ import { toggleWishlist } from "@/app/actions/wishlist";
 import type { ConfigurableOption } from "@/lib/catalog";
 import type { WishlistStatus } from "@/lib/wishlist";
 import { Icon } from "@/components/icon";
+import { useDict, useI18n } from "@/lib/i18n/client";
 
 type Variant = { product: { sku: string; stock_status: string; small_image?: { url: string } | null }; attributes: { code: string; value_index: number }[] };
 
@@ -46,6 +47,8 @@ export function Purchase({
   wishlist?: Promise<WishlistStatus>;
 }) {
   const router = useRouter();
+  const { d: dict, tn } = useI18n();
+  const p = dict.product;
   const [selected, setSelected] = useState<Record<string, number>>({});
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -81,7 +84,7 @@ export function Purchase({
   const submit = () => {
     if (!complete) {
       const missing = options.find((o) => selected[o.attribute_code] === undefined);
-      setMessage({ ok: false, text: `Choisissez une ${missing?.label.toLowerCase()}.` });
+      setMessage({ ok: false, text: p.choose.replace("{option}", missing?.label.toLowerCase() ?? "") });
       // Amène le sélecteur manquant à l'écran (utile depuis la barre collante) et y place le focus.
       const field = missing && fieldsetRefs.current[missing.attribute_code];
       if (field) {
@@ -98,7 +101,7 @@ export function Purchase({
     setQty(quantity);
     startTransition(async () => {
       const res = await addToCart(sku, uids, quantity);
-      setMessage({ ok: res.ok, text: res.ok && quantity > 1 ? `${quantity} articles ajoutés au panier.` : res.message });
+      setMessage({ ok: res.ok, text: res.ok && quantity > 1 ? tn(p.addedN, quantity) : res.message });
       if (res.ok) {
         setCartQty(res.quantity);
         setAddedQty(quantity);
@@ -184,7 +187,7 @@ export function Purchase({
                     key={v.value_index}
                     type="button"
                     aria-pressed={on}
-                    aria-label={`${v.label}${ok ? "" : " (indisponible)"}`}
+                    aria-label={ok ? v.label : p.unavailable.replace("{label}", v.label)}
                     title={v.label}
                     onClick={() => {
                       setMessage(null);
@@ -215,20 +218,20 @@ export function Purchase({
 
       <p className={`flex items-center gap-2 text-[13px] font-medium ${shownInStock ? "text-success" : "text-danger"}`}>
         <span className={`size-1.5 rounded-full ${shownInStock ? "bg-success" : "bg-danger"}`} aria-hidden="true" />
-        {shownInStock ? "En stock" : "Rupture de stock"}
+        {shownInStock ? p.inStock : p.outOfStock}
       </p>
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-4">
           <label htmlFor={qtyId} className="type-overline text-fg">
-            Quantité
+            {p.quantity}
           </label>
           <QuantityStepper id={qtyId} value={qty} onChange={setQty} disabled={pending} />
         </div>
         <div ref={buyRef} className="flex gap-2">
           <button type="button" onClick={submit} disabled={disabled} className="btn btn-accent min-h-14 flex-1 text-[13px]">
             <Icon name="cart" size={18} />
-            {pending ? "Ajout…" : "Ajouter au panier"}
+            {pending ? p.adding : p.addToCart}
           </button>
           <Suspense fallback={<WishlistButton sku={sku} variantSku={variantSku} initial={false} />}>
             <WishlistFromServer sku={sku} variantSku={variantSku} status={wishlist} />
@@ -262,7 +265,7 @@ export function Purchase({
               <span className={`font-semibold ${regularPrice ? "text-accent-text" : ""}`}>{price}</span>
               {regularPrice && (
                 <s className="text-xs text-fg-muted">
-                  <span className="sr-only">Prix initial : </span>
+                  <span className="sr-only">{dict.common.originalPrice} </span>
                   {regularPrice}
                 </s>
               )}
@@ -272,11 +275,11 @@ export function Purchase({
             type="button"
             onClick={submit}
             disabled={disabled}
-            aria-label={pending ? undefined : qty > 1 ? `Ajouter ${qty} articles au panier` : "Ajouter au panier"}
+            aria-label={pending ? undefined : qty > 1 ? p.addNLabel.replace("{n}", String(qty)) : p.addToCart}
             className="btn btn-accent min-h-12 shrink-0 px-5"
           >
             <Icon name="cart" size={16} />
-            {pending ? "Ajout…" : qty > 1 ? `Ajouter · ${qty}` : "Ajouter"}
+            {pending ? p.adding : qty > 1 ? p.addN.replace("{n}", String(qty)) : p.add}
           </button>
         </div>
       </div>
@@ -293,12 +296,12 @@ export function Purchase({
         <div className="p-5 md:p-7">
           <div className="flex items-center justify-between gap-4">
             <p id="added-title" className="flex items-center gap-2 text-sm font-semibold text-success">
-              <Icon name="check-circle" size={18} /> {addedQty > 1 ? `${addedQty} articles ajoutés au panier.` : "Produit ajouté au panier."}
+              <Icon name="check-circle" size={18} /> {addedQty > 1 ? tn(p.addedN, addedQty) : p.added}
             </p>
             <button
               type="button"
               onClick={() => confirmRef.current?.close()}
-              aria-label="Fermer"
+              aria-label={dict.common.close}
               className="-me-2 inline-flex size-11 items-center justify-center transition-colors hover:bg-gray-100"
             >
               <Icon name="x" size={20} />
@@ -316,21 +319,21 @@ export function Purchase({
               {chosenLabels && <p className="mt-1 text-[13px] text-fg-secondary">{chosenLabels}</p>}
               <p className="mt-2 flex items-baseline gap-3 text-sm tabular-nums">
                 <span className="font-semibold">{price}</span>
-                <span className="text-fg-secondary">Quantité : {addedQty}</span>
+                <span className="text-fg-secondary">{p.quantityLine.replace("{n}", String(addedQty))}</span>
               </p>
             </div>
           </div>
           {cartQty !== undefined && (
             <p className="mt-3 text-[13px] text-fg-secondary">
-              Votre panier contient {cartQty} article{cartQty > 1 ? "s" : ""}.
+              {tn(p.cartContains, cartQty)}
             </p>
           )}
           <div className="mt-5 grid gap-2">
             <Link href="/checkout/cart" onClick={() => confirmRef.current?.close()} className="btn btn-primary w-full">
-              Voir le panier
+              {p.viewCart}
             </Link>
             <button type="button" onClick={() => confirmRef.current?.close()} className="btn btn-outline w-full">
-              Continuer mes achats
+              {p.continueShopping}
             </button>
           </div>
         </div>
@@ -343,12 +346,13 @@ const clampQty = (n: number) => (Number.isFinite(n) ? Math.min(MAX_QTY, Math.max
 
 /** Sélecteur de quantité : −, champ numérique (1 à 99), + ; cibles de 44 px. */
 function QuantityStepper({ id, value, onChange, disabled }: { id: string; value: number; onChange: (n: number) => void; disabled?: boolean }) {
+  const p = useDict().product;
   // Saisie libre (champ vide possible pendant la frappe), ramenée entre 1 et 99 à la sortie du champ.
   const [draft, setDraft] = useState<string | null>(null);
   const step = "inline-flex size-11 items-center justify-center text-lg text-fg transition-colors duration-200 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent";
   return (
     <div className="flex h-11 items-center ring-1 ring-line-strong/60 ring-inset">
-      <button type="button" className={step} onClick={() => onChange(clampQty(value - 1))} disabled={disabled || value <= 1} aria-label="Diminuer la quantité">
+      <button type="button" className={step} onClick={() => onChange(clampQty(value - 1))} disabled={disabled || value <= 1} aria-label={p.decrease}>
         −
       </button>
       <input
@@ -372,7 +376,7 @@ function QuantityStepper({ id, value, onChange, disabled }: { id: string; value:
         }}
         className="h-11 w-12 border-0 bg-transparent text-center text-base font-semibold tabular-nums [appearance:textfield] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-navy-900 md:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
-      <button type="button" className={step} onClick={() => onChange(clampQty(value + 1))} disabled={disabled || value >= MAX_QTY} aria-label="Augmenter la quantité">
+      <button type="button" className={step} onClick={() => onChange(clampQty(value + 1))} disabled={disabled || value >= MAX_QTY} aria-label={p.increase}>
         +
       </button>
     </div>
@@ -389,6 +393,7 @@ function WishlistFromServer({ status, ...props }: { sku: string; variantSku?: st
  * Visiteur : l'action renvoie vers la connexion, avec retour à cette fiche.
  */
 function WishlistButton({ sku, variantSku, initial }: { sku: string; variantSku?: string; initial: boolean }) {
+  const d = useDict();
   const [active, setActive] = useState(initial);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string; added?: boolean } | null>(null);
   const [pending, start] = useTransition();
@@ -407,8 +412,8 @@ function WishlistButton({ sku, variantSku, initial }: { sku: string; variantSku?
         onClick={toggle}
         disabled={pending}
         aria-pressed={active}
-        aria-label={active ? "Retirer des favoris" : "Ajouter aux favoris"}
-        title={active ? "Retirer des favoris" : "Ajouter aux favoris"}
+        aria-label={active ? d.product.wishlistRemove : d.product.wishlistAdd}
+        title={active ? d.product.wishlistRemove : d.product.wishlistAdd}
         className={`inline-flex size-14 shrink-0 items-center justify-center ring-1 ring-inset transition-colors duration-200 disabled:opacity-60 ${
           active ? "text-red-600 ring-navy-900" : "ring-line-strong/60 hover:ring-navy-900"
         }`}
@@ -425,10 +430,10 @@ function WishlistButton({ sku, variantSku, initial }: { sku: string; variantSku?
           <span>{feedback.text}</span>
           {feedback.added && (
             <Link href="/wishlist" className="font-semibold underline underline-offset-4">
-              Voir mes favoris
+              {d.product.wishlistSee}
             </Link>
           )}
-          <button type="button" onClick={() => setFeedback(null)} aria-label="Fermer le message" className="-me-2 inline-flex size-8 items-center justify-center">
+          <button type="button" onClick={() => setFeedback(null)} aria-label={d.common.closeMessage} className="-me-2 inline-flex size-8 items-center justify-center">
             <Icon name="x" size={14} />
           </button>
         </p>

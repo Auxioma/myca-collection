@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useActionState, useId } from "react";
 import { useFormStatus } from "react-dom";
 import { Icon } from "@/components/icon";

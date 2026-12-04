@@ -7,14 +7,17 @@ import { unstable_rethrow } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { placeOrder, type PlaceOrderResult } from "@/app/actions/checkout";
 import { formatPrice } from "./format";
+import { useLang } from "@/lib/i18n/client";
+import { localePath, type Locale } from "@/lib/i18n/locales";
 import type { Cart, CartAddress, SavedCard } from "@/lib/checkout";
 import { Alert, choice, ctaAccent, radio } from "./ui";
 
 /** Chargement unique de Stripe.js par clé publique (la clé vient de getStripeConfiguration côté serveur). */
 const stripeCache = new Map<string, Promise<Stripe | null>>();
-function getStripe(key: string) {
-  if (!stripeCache.has(key)) stripeCache.set(key, loadStripe(key, { locale: "fr" }));
-  return stripeCache.get(key)!;
+function getStripe(key: string, locale: Locale) {
+  const k = `${key}:${locale}`;
+  if (!stripeCache.has(k)) stripeCache.set(k, loadStripe(key, { locale }));
+  return stripeCache.get(k)!;
 }
 
 /**
@@ -73,6 +76,7 @@ type Props = {
 };
 
 export function StripePayment(props: Props) {
+  const lang = useLang();
   const amount = Math.round(props.cart.prices.grand_total.value * 100);
   const options = useMemo<StripeElementsOptions>(
     () => ({
@@ -80,19 +84,20 @@ export function StripePayment(props: Props) {
       amount: Math.max(amount, 50),
       currency: props.cart.prices.grand_total.currency.toLowerCase(),
       paymentMethodCreation: "manual",
-      locale: "fr",
+      locale: lang,
       appearance,
     }),
-    [amount, props.cart.prices.grand_total.currency],
+    [amount, props.cart.prices.grand_total.currency, lang],
   );
   return (
-    <Elements stripe={getStripe(props.stripeKey)} options={options}>
+    <Elements stripe={getStripe(props.stripeKey, lang)} options={options}>
       <PaymentForm {...props} />
     </Elements>
   );
 }
 
 function PaymentForm({ cart, savedCards, canSave, prepare, onOutcome }: Props) {
+  const lang = useLang();
   const stripe = useStripe();
   const elements = useElements();
   const [selected, setSelected] = useState<string>(savedCards[0]?.id ?? "new");
@@ -271,7 +276,7 @@ function PaymentForm({ cart, savedCards, canSave, prepare, onOutcome }: Props) {
       </button>
       <p className="text-center text-xs leading-4 text-fg-secondary">
         Paiement sécurisé par Stripe : vos données de carte ne transitent pas par MYCA. En validant, vous acceptez nos{" "}
-        <a href="/cgv" target="_blank" className="underline">conditions générales de vente</a>.
+        <a href={localePath(lang, "/cgv")} target="_blank" className="underline">conditions générales de vente</a>.
       </p>
     </form>
   );

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { Icon, type IconName } from "@/components/icon";
 import { productHref } from "@/lib/catalog";
 import type { PassportRow, PublicPassport } from "@/lib/passport";

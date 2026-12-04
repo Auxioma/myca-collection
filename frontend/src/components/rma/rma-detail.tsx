@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { Fragment } from "react";
 import type { RmaScope } from "@/app/actions/rma";
 import type { RmaDetail } from "@/lib/rma";

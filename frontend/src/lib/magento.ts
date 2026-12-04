@@ -1,4 +1,6 @@
 import "server-only";
+import { STORE_CODES, type Locale } from "./i18n/locales";
+import { currentLang } from "./i18n/server";
 
 /**
  * Client GraphQL Magento, côté serveur uniquement (le navigateur ne parle jamais directement à Magento).
@@ -23,27 +25,54 @@ type GqlOptions = {
   token?: string;
   /** Lève une erreur dès qu'une erreur GraphQL est renvoyée, même avec des données partielles. */
   strict?: boolean;
+  /**
+   * Langue (vue de magasin Magento, en-tête Store). Par défaut, celle de la requête en cours : paramètre racine [lang]
+   * dans les Server Components et les fonctions "use cache" (la langue entre dans la clé de cache), en-tête du proxy
+   * dans les actions serveur et les gestionnaires de route.
+   */
+  lang?: Locale;
 };
 
-export async function gql<T>(query: string, { variables, token, strict }: GqlOptions = {}): Promise<T> {
+type GqlJson<T> = { data?: T; errors?: { message: string; extensions?: { category?: string } }[] };
+
+/**
+ * Vue de magasin absente de Magento (pas encore créée) : repli sur la vue française « default », signalé une fois par
+ * vue. La vue est retentée à chaque requête, pour basculer dès sa création.
+ */
+const warnedStores = new Set<string>();
+const STORE_NOT_FOUND = /Requested store is not found/i;
+
+async function post<T>(store: string, query: string, variables?: Record<string, unknown>, token?: string) {
   const res = await fetch(ENDPOINT, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Store: "default",
+      Store: store,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ query, variables }),
   });
-
   if (!res.ok && res.status !== 401 && res.status !== 403) {
     throw new MagentoError(`Magento GraphQL HTTP ${res.status}`);
   }
+  return (await res.json()) as GqlJson<T>;
+}
 
-  const json = (await res.json()) as {
-    data?: T;
-    errors?: { message: string; extensions?: { category?: string } }[];
-  };
+export async function gql<T>(query: string, { variables, token, strict, lang }: GqlOptions = {}): Promise<T> {
+  const fallback = STORE_CODES.fr;
+  const store = STORE_CODES[lang ?? (await currentLang())];
+
+  let json = await post<T>(store, query, variables, token);
+
+  // Vue de magasin pas encore créée dans Magento : contenu français plutôt qu'une erreur (seulement pour ce cas).
+  if (store !== fallback && json.errors?.some((e) => STORE_NOT_FOUND.test(e.message))) {
+    if (!warnedStores.has(store)) {
+      warnedStores.add(store);
+      console.warn(`[magento] Vue de magasin « ${store} » introuvable : repli sur « ${fallback} ».`);
+    }
+    json = await post<T>(fallback, query, variables, token);
+  }
+
   if (json.errors?.length && (strict || !json.data)) {
     throw new MagentoError(json.errors.map((e) => e.message).join(" · "), json.errors[0].extensions?.category);
   }

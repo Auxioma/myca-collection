@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
+import { useLang } from "@/lib/i18n/client";
+import { localePath } from "@/lib/i18n/locales";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Icon, type IconName } from "@/components/icon";
 import {
@@ -43,6 +45,7 @@ const titleExtra = (name: IconName) => <Icon name={name} size={18} className="te
 type Message = { type: "success" | "error"; text: string } | null;
 
 export function OrderForm({ data }: { data: OrderFormData }) {
+  const lang = useLang();
   const { models, conditions, countries, boutique_address: boutiqueAddress } = data;
   const [state, setState] = useState<OrderState>(data.state);
   const [step, setStep] = useState(1);
@@ -408,7 +411,7 @@ export function OrderForm({ data }: { data: OrderFormData }) {
                 <label className={`flex min-h-11 items-start gap-2 ${bodyS}`}>
                   <input type="checkbox" name="terms" checked={terms} required className="mt-0.5 size-4 accent-accent" onChange={(e) => setTerms(e.target.checked)} />
                   <span>
-                    J’accepte les <a className="underline" href="/conditions-vente-professionnelles" target="_blank" rel="noopener">conditions de vente professionnelles</a> *
+                    J’accepte les <a className="underline" href={localePath(lang, "/conditions-vente-professionnelles")} target="_blank" rel="noopener">conditions de vente professionnelles</a> *
                   </span>
                 </label>
                 <button type="submit" className={`${btnPrimary} self-start`} disabled={submitting || busy || state.issues.length > 0 || !effectivePayment || !terms}>

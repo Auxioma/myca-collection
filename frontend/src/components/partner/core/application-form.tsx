@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useActionState } from "react";
 import { submitPartnerApplication } from "@/app/actions/partner-core";
 import { FormMessage, SubmitButton } from "@/components/account/form-ui";

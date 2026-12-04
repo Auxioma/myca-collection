@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icon";
+import { useDict } from "@/lib/i18n/client";
 
 export type HeroSlide = {
   overline: string;
@@ -39,6 +40,7 @@ const ROUND_BTN =
  * (tous deux neutralisés en mouvement réduit). Seule la 1re diapositive porte le h1 ; sa photo est prioritaire.
  */
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
+  const h = useDict().home;
   const [index, setIndex] = useState(0);
   const reducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => false);
   const [userPlaying, setUserPlaying] = useState<boolean | null>(null);
@@ -65,8 +67,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
   return (
     <section
-      aria-roledescription="carrousel"
-      aria-label="À la une"
+      aria-roledescription={h.carousel}
+      aria-label={h.heroLabel}
       className="relative isolate overflow-hidden bg-hero text-white"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -94,8 +96,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             <div
               key={s.title}
               role="group"
-              aria-roledescription="diapositive"
-              aria-label={`${i + 1} sur ${count}`}
+              aria-roledescription={h.slide}
+              aria-label={h.slideOf.replace("{n}", String(i + 1)).replace("{count}", String(count))}
               aria-hidden={!active}
               inert={!active}
               className={`relative h-full overflow-hidden transition-opacity duration-[1100ms] ease-premium ${
@@ -174,7 +176,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   key={s.title}
                   type="button"
                   onClick={() => go(i)}
-                  aria-label={`Aller à la diapositive ${i + 1}`}
+                  aria-label={h.goToSlide.replace("{n}", String(i + 1))}
                   aria-current={i === index ? "true" : undefined}
                   className="group/dot flex h-11 w-11 items-center justify-center px-1.5 md:w-12"
                 >
@@ -188,16 +190,16 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             </div>
             <span className="flex-1" />
             <div className="flex gap-2">
-              <button type="button" onClick={() => go(index - 1)} aria-label="Diapositive précédente" className={ROUND_BTN}>
+              <button type="button" onClick={() => go(index - 1)} aria-label={h.prevSlide} className={ROUND_BTN}>
                 <Icon name="chevron-left" size={18} />
               </button>
-              <button type="button" onClick={() => go(index + 1)} aria-label="Diapositive suivante" className={ROUND_BTN}>
+              <button type="button" onClick={() => go(index + 1)} aria-label={h.nextSlide} className={ROUND_BTN}>
                 <Icon name="chevron-right" size={18} />
               </button>
               <button
                 type="button"
                 onClick={() => setUserPlaying(!playing)}
-                aria-label={playing ? "Mettre en pause le défilement" : "Reprendre le défilement"}
+                aria-label={playing ? h.pause : h.play}
                 className={ROUND_BTN}
               >
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">

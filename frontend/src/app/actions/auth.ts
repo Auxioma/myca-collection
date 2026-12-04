@@ -6,6 +6,7 @@ import { clearToken, getToken, setToken } from "@/lib/auth";
 import { CART_COOKIE, getCartId, getCustomerCartId, setCartId } from "@/lib/cart";
 import { gql, MagentoError } from "@/lib/magento";
 import { str, type FormState } from "@/lib/forms";
+import { lhref } from "@/lib/i18n/server";
 
 const ACCOUNT = "/customer/account";
 
@@ -54,7 +55,7 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   } catch {
     return { error: "Adresse e-mail ou mot de passe incorrect, ou compte temporairement verrouillé.", values: { email } };
   }
-  redirect(safeNext(str(formData, "next")));
+  redirect(await lhref(safeNext(str(formData, "next"))));
 }
 
 export async function register(_: FormState, formData: FormData): Promise<FormState> {
@@ -81,9 +82,9 @@ export async function register(_: FormState, formData: FormData): Promise<FormSt
   try {
     await openSession(values.email, password);
   } catch {
-    redirect("/customer/account/login");
+    redirect(await lhref("/customer/account/login"));
   }
-  redirect(ACCOUNT);
+  redirect(await lhref(ACCOUNT));
 }
 
 export async function forgotPassword(_: FormState, formData: FormData): Promise<FormState> {
@@ -116,7 +117,7 @@ export async function resetPassword(_: FormState, formData: FormData): Promise<F
   } catch (e) {
     return { error: magentoMessage(e, "Le lien a expiré ou n’est plus valable. Demandez-en un nouveau."), values: { email } };
   }
-  redirect("/customer/account/login?reset=1");
+  redirect(await lhref("/customer/account/login?reset=1"));
 }
 
 export async function logout() {
@@ -126,5 +127,5 @@ export async function logout() {
   }
   await clearToken();
   (await cookies()).delete(CART_COOKIE);
-  redirect("/customer/account/logoutSuccess");
+  redirect(await lhref("/customer/account/logoutSuccess"));
 }

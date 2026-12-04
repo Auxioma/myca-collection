@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { RmaIcon } from "./rma-icon";
 import { card, CardTitle, Notice } from "./rma-ui";
 

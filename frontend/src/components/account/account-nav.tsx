@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/icon";
 import { useUi } from "@/components/layout/ui-store";

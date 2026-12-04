@@ -2,6 +2,7 @@
 
 import { Children, useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
+import { useDict } from "@/lib/i18n/client";
 
 const NAV_BTN =
   "inline-flex size-11 items-center justify-center rounded-full border border-line-strong/60 text-fg transition-colors duration-200 hover:border-navy-900 hover:bg-navy-900 hover:text-white disabled:pointer-events-none disabled:opacity-30";
@@ -20,6 +21,7 @@ export function ProductCarousel({
   heading: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const h = useDict().home;
   const ref = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
 
@@ -54,14 +56,14 @@ export function ProductCarousel({
   const scrollable = !(edges.start && edges.end);
 
   return (
-    <section role="region" aria-label={label} aria-roledescription="carrousel">
+    <section role="region" aria-label={label} aria-roledescription={h.carousel}>
       <div className="section-head flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         {heading}
         <div className={`hidden gap-2 md:flex ${scrollable ? "" : "md:hidden"}`}>
-          <button type="button" className={NAV_BTN} onClick={() => scroll(-1)} disabled={edges.start} aria-label={`${label} : produits précédents`}>
+          <button type="button" className={NAV_BTN} onClick={() => scroll(-1)} disabled={edges.start} aria-label={h.prevProducts.replace("{label}", label)}>
             <Icon name="chevron-left" size={18} />
           </button>
-          <button type="button" className={NAV_BTN} onClick={() => scroll(1)} disabled={edges.end} aria-label={`${label} : produits suivants`}>
+          <button type="button" className={NAV_BTN} onClick={() => scroll(1)} disabled={edges.end} aria-label={h.nextProducts.replace("{label}", label)}>
             <Icon name="chevron-right" size={18} />
           </button>
         </div>

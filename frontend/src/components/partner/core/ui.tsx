@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { Fragment } from "react";
 import type { Badge as BadgeData, Filter, Kpi, Line, Step } from "@/lib/partner-core";
 import { PIcon } from "./icons";

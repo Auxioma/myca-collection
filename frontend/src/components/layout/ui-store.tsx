@@ -2,10 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
+import { stripLocale } from "@/lib/i18n/locales";
 
 /** État d'interface partagé entre l'en-tête, la barre mobile et le menu latéral. */
 type UiState = {
-  /** Chemin courant, connu après hydratation (lu dans <PathnameSync> sous Suspense). */
+  /**
+   * Chemin courant sans préfixe de langue (/en/polos → /polos), connu après hydratation (lu dans <PathnameSync> sous
+   * Suspense) : les comparaisons de chemins (page active…) sont les mêmes dans toutes les langues.
+   */
   pathname: string;
   setPathname: (p: string) => void;
   menuOpen: boolean;
@@ -40,7 +44,7 @@ export function PathnameSync() {
   const current = usePathname();
   const { setPathname, setMenuOpen, setSearchOpen } = useUi();
   useEffect(() => {
-    setPathname(current);
+    setPathname(stripLocale(current));
     setMenuOpen(false);
     setSearchOpen(false);
   }, [current, setPathname, setMenuOpen, setSearchOpen]);

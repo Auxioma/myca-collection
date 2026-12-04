@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { getMiniCart, removeCartItem, updateCartItem, type MiniCart } from "@/app/actions/cart";
-import { formatPrice } from "@/components/checkout/format";
 import { Icon } from "@/components/icon";
+import { Rich } from "@/components/i18n/rich";
+import { useI18n } from "@/lib/i18n/client";
 import { useUi } from "./ui-store";
 
 const OPEN_DELAY = 120;
@@ -22,6 +23,7 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
   // Chemin courant fourni par PathnameSync (usePathname hors Suspense bloquerait le prérendu de l’en-tête).
   const { pathname } = useUi();
   const router = useRouter();
+  const { d, price } = useI18n();
   const [open, setOpen] = useState(false);
   const [cart, setCart] = useState<MiniCart | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,10 +53,10 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
       try {
         setCart(await getMiniCart());
       } catch {
-        setError("Le panier n’a pas pu être chargé.");
+        setError(d.miniCart.loadError);
       }
     });
-  }, []);
+  }, [d]);
 
   const canHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
@@ -118,7 +120,7 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
     setBusy(uid);
     setError(null);
     const r = quantity > 0 ? await updateCartItem(uid, quantity) : await removeCartItem(uid);
-    if (!r.ok) setError(r.error ?? "La mise à jour du panier a échoué, réessayez.");
+    if (!r.ok) setError(r.error ?? d.miniCart.updateError);
     setCart(await getMiniCart().catch(() => cart));
     setBusy(null);
     router.refresh(); // badge de l'en-tête
@@ -129,7 +131,7 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
       <Link
         href="/checkout/cart"
         ref={trigger}
-        aria-label="Panier"
+        aria-label={d.header.cart}
         aria-haspopup="dialog"
         aria-expanded={open}
         className={className}
@@ -151,7 +153,7 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
             />
             <aside
               role="dialog"
-              aria-label="Mon panier"
+              aria-label={d.miniCart.title}
               aria-modal={touchOpened || undefined}
               inert={!open}
               onMouseEnter={clear}
@@ -160,13 +162,13 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
             >
               <header className="flex items-center justify-between border-b border-line px-6 py-4">
                 <p className="type-nav text-fg">
-                  Mon panier{cart && cart.quantity > 0 ? ` (${cart.quantity})` : ""}
+                  {d.miniCart.title}{cart && cart.quantity > 0 ? ` (${cart.quantity})` : ""}
                 </p>
                 <button
                   ref={closeBtn}
                   type="button"
                   onClick={close}
-                  aria-label="Fermer le panier"
+                  aria-label={d.miniCart.close}
                   className="-me-3 inline-flex size-11 items-center justify-center text-fg hover:text-navy-700"
                 >
                   <Icon name="x" />
@@ -194,9 +196,9 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
               ) : cart.lines.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
                   <Icon name="cart" size={32} className="text-fg-muted" />
-                  <p className="font-display text-2xl text-fg">Votre panier est vide</p>
+                  <p className="font-display text-2xl text-fg">{d.miniCart.empty}</p>
                   <Link href="/collections" onClick={close} className="btn btn-primary">
-                    Découvrir nos collections
+                    {d.miniCart.discover}
                   </Link>
                 </div>
               ) : (
@@ -204,14 +206,13 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
                   {cart.freeRelay && (
                     <div className="border-b border-line px-6 py-4">
                       <p className="text-[13px] text-fg">
-                        {cart.freeRelay.reached ? (
-                          <>Point relais <strong>offert</strong> pour cette commande.</>
-                        ) : (
-                          <>
-                            Plus que <strong>{formatPrice({ value: cart.freeRelay.remaining, currency: "EUR" })}</strong> pour le
-                            point relais offert.
-                          </>
-                        )}
+                        <Rich
+                          text={
+                            cart.freeRelay.reached
+                              ? d.miniCart.relayReached
+                              : d.miniCart.relayRemaining.replace("{amount}", price({ value: cart.freeRelay.remaining, currency: "EUR" }))
+                          }
+                        />
                       </p>
                       <div className="mt-2 h-1 bg-gray-100" aria-hidden="true">
                         <div className="h-full bg-accent transition-[width] duration-600" style={{ width: `${Math.min(100, cart.freeRelay.percent)}%` }} />
@@ -237,7 +238,7 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
                             ) : (
                               <span className="text-[14px] font-medium text-fg">{l.name}</span>
                             )}
-                            <span className="shrink-0 text-[14px] font-medium text-fg">{formatPrice(l.rowTotal)}</span>
+                            <span className="shrink-0 text-[14px] font-medium text-fg">{price(l.rowTotal)}</span>
                           </div>
                           {l.options && <p className="mt-1 text-[12px] text-fg-muted">{l.options}</p>}
                           <div className="mt-auto flex items-center justify-between pt-3">
@@ -246,7 +247,7 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
                                 type="button"
                                 disabled={busy !== null}
                                 onClick={() => mutate(l.uid, l.quantity - 1)}
-                                aria-label={`Diminuer la quantité de ${l.name}`}
+                                aria-label={d.miniCart.decrease.replace("{name}", l.name)}
                                 className="inline-flex size-9 items-center justify-center text-fg hover:bg-gray-50 disabled:opacity-40"
                               >
                                 −
@@ -258,7 +259,7 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
                                 type="button"
                                 disabled={busy !== null}
                                 onClick={() => mutate(l.uid, l.quantity + 1)}
-                                aria-label={`Augmenter la quantité de ${l.name}`}
+                                aria-label={d.miniCart.increase.replace("{name}", l.name)}
                                 className="inline-flex size-9 items-center justify-center text-fg hover:bg-gray-50 disabled:opacity-40"
                               >
                                 +
@@ -270,7 +271,7 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
                               onClick={() => mutate(l.uid, 0)}
                               className="link-underline text-[12px] text-fg-muted hover:text-fg disabled:opacity-40"
                             >
-                              Retirer
+                              {d.miniCart.remove}
                             </button>
                           </div>
                         </div>
@@ -281,17 +282,17 @@ export function CartLink({ className, badge }: { className: string; badge?: Reac
                   <footer className="border-t border-line px-6 py-5">
                     {cart.subtotal && (
                       <p className="flex items-baseline justify-between">
-                        <span className="type-nav text-fg">Sous-total TTC</span>
-                        <span className="text-lg font-semibold text-fg">{formatPrice(cart.subtotal)}</span>
+                        <span className="type-nav text-fg">{d.miniCart.subtotal}</span>
+                        <span className="text-lg font-semibold text-fg">{price(cart.subtotal)}</span>
                       </p>
                     )}
-                    <p className="mt-1 text-[12px] text-fg-muted">Frais de livraison calculés à l’étape suivante.</p>
+                    <p className="mt-1 text-[12px] text-fg-muted">{d.miniCart.shippingNote}</p>
                     <div className="mt-4 grid gap-2">
                       <Link href="/checkout" onClick={close} className="btn btn-accent w-full">
-                        Commander
+                        {d.miniCart.checkout}
                       </Link>
                       <Link href="/checkout/cart" onClick={close} className="btn btn-outline w-full">
-                        Voir le panier
+                        {d.miniCart.viewCart}
                       </Link>
                     </div>
                   </footer>

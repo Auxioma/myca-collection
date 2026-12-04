@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { Reveal } from "@/components/home/reveal";

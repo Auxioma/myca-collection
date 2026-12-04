@@ -1,5 +1,7 @@
-import Link from "next/link";
-import { formatPrice, productHref, type ProductCard as Card } from "@/lib/catalog";
+import Link from "@/components/i18n/link";
+import { productHref, type Badge, type ProductCard as Card } from "@/lib/catalog";
+import type { Dictionary } from "@/lib/i18n/dictionaries/fr";
+import { getI18n } from "@/lib/i18n/server";
 
 /* Badges : petits, carrés, en capitales (promotion et best-seller en rouge, nouveauté en blanc, rupture en gris). */
 const TONES = {
@@ -8,12 +10,15 @@ const TONES = {
   neutral: "bg-gray-700 text-white",
 } as const;
 
+const badgeLabel = (badge: Badge, d: Dictionary) =>
+  badge.kind === "sale" ? badge.label : badge.kind === "out" ? d.catalog.badgeOut : badge.kind === "best" ? d.catalog.badgeBest : d.catalog.badgeNew;
+
 /**
  * Carte produit sans cadre (visuel 4/5 sur fond neutre, packshot en fusion « multiply ») : badge, visuel, nom, collection, prix,
  * pastilles de couleur et tailles disponibles. `collections` traduit l'identifiant myca_collection en libellé.
  * Un seul visuel par produit (small_image) : pas de bascule sur une deuxième image au survol, seulement un léger zoom.
  */
-export function ProductCard({
+export async function ProductCard({
   product,
   collections = {},
   priority = false,
@@ -22,6 +27,7 @@ export function ProductCard({
   collections?: Record<string, string>;
   priority?: boolean;
 }) {
+  const { d, price } = await getI18n();
   const { final_price, regular_price } = product.price_range.minimum_price;
   const onSale = final_price.value < regular_price.value;
   const badge = product.badge;
@@ -49,7 +55,7 @@ export function ProductCard({
         )}
         {badge && (
           <span className={`absolute top-2.5 left-2.5 px-1.5 py-1 text-[10px] leading-none font-semibold tracking-[0.12em] uppercase md:top-3 md:left-3 md:px-2 ${TONES[badge.tone]}`}>
-            {badge.label}
+            {badgeLabel(badge, d)}
           </span>
         )}
       </span>
@@ -57,16 +63,16 @@ export function ProductCard({
         <span className="text-sm leading-5 font-medium text-fg decoration-1 underline-offset-4 group-hover:underline">{product.name}</span>
         {collection && <span className="text-xs leading-4 text-fg-muted">{collection}</span>}
         <span className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
-          <span className={`font-semibold ${onSale ? "text-accent-text" : "text-fg"}`}>{formatPrice(final_price)}</span>
+          <span className={`font-semibold ${onSale ? "text-accent-text" : "text-fg"}`}>{price(final_price)}</span>
           {onSale && (
             <s className="text-xs text-fg-muted">
-              <span className="sr-only">Prix initial : </span>
-              {formatPrice(regular_price)}
+              <span className="sr-only">{d.common.originalPrice} </span>
+              {price(regular_price)}
             </s>
           )}
         </span>
         {colors.length > 0 && (
-          <span className="mt-1.5 flex gap-1.5" aria-label={`Couleurs : ${colors.map((c) => c.label).join(", ")}`}>
+          <span className="mt-1.5 flex gap-1.5" aria-label={d.catalog.colors.replace("{list}", colors.map((c) => c.label).join(", "))}>
             {colors.map((c) => (
               <span
                 key={c.value_index}
@@ -78,7 +84,7 @@ export function ProductCard({
           </span>
         )}
         {sizes.length > 0 && (
-          <span className="text-[11px] leading-4 tracking-wide text-fg-muted" aria-label={`Tailles : ${sizes.map((s) => s.label).join(", ")}`}>
+          <span className="text-[11px] leading-4 tracking-wide text-fg-muted" aria-label={d.catalog.sizes.replace("{list}", sizes.map((s) => s.label).join(", "))}>
             {sizes.map((s) => s.label).join(" · ")}
           </span>
         )}

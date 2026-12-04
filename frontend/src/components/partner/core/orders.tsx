@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { getOrders, href, intParam, param } from "@/lib/partner-core";
 import { PIcon } from "./icons";
 import { PrintButton } from "./print-button";

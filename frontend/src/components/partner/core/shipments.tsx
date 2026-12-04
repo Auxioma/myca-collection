@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { getShipments, href, intParam, param } from "@/lib/partner-core";
 import { PIcon } from "./icons";
 import { Badge, DataTable, Empty, FilterNav, iconButton, KpiRow, Panel, QuickActions, rowClass, SearchForm, Thumb, Tracking } from "./ui";

@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { customerGql } from "@/lib/auth";
 import { MagentoError } from "@/lib/magento";
 import { str, type FormState } from "@/lib/forms";
+import { lhref } from "@/lib/i18n/server";
 
 /** Actions de l'espace client. Chaque action relit le jeton côté serveur (customerGql) : rien n'est confié au navigateur. */
 
@@ -105,7 +106,7 @@ export async function saveAddress(_: FormState, formData: FormData): Promise<For
     "L’enregistrement de l’adresse a échoué.",
   );
   if (error) return { error, values };
-  redirect("/customer/address?saved=1");
+  redirect(await lhref("/customer/address?saved=1"));
 }
 
 export async function deleteAddress(formData: FormData) {

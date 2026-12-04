@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getToken, loginHref } from "@/lib/auth";
 import { gql, MagentoError } from "@/lib/magento";
 import { readWishlist } from "@/lib/wishlist";
+import { currentLang, getDictionary } from "@/lib/i18n/server";
+import { localePath } from "@/lib/i18n/locales";
 
 /**
  * Cœur des fiches produit : ajout aux favoris Magento (addProductsToWishlist) ou retrait (removeProductsFromWishlist).
@@ -26,12 +28,15 @@ const safePath = (p: string) => (p.startsWith("/") && !p.startsWith("//") ? p : 
 
 export async function toggleWishlist(input: WishlistInput): Promise<WishlistResult> {
   const path = safePath(input.path);
+  const lang = await currentLang();
   const token = await getToken();
-  if (!token) redirect(loginHref(path));
+  // path : adresse de la fiche dans la langue du visiteur (déjà préfixée hors français).
+  if (!token) redirect(localePath(lang, loginHref(path)));
+  const d = (await getDictionary(lang)).product;
 
   try {
     const list = await readWishlist(token);
-    if (!list) return { ok: false, message: "Votre liste de favoris est introuvable." };
+    if (!list) return { ok: false, message: d.wishlistMissing };
 
     if (input.remove) {
       const ids = list.items.filter((i) => i.product.sku === input.sku).map((i) => i.id);
@@ -43,7 +48,7 @@ export async function toggleWishlist(input: WishlistInput): Promise<WishlistResu
         const err = r.removeProductsFromWishlist.user_errors[0];
         if (err) return { ok: false, message: err.message };
       }
-      return { ok: true, active: false, message: "Retiré de vos favoris." };
+      return { ok: true, active: false, message: d.wishlistRemoved };
     }
 
     // Déclinaison choisie : SKU enfant + SKU parent (Magento garde le configurable avec ses options).
@@ -54,13 +59,13 @@ export async function toggleWishlist(input: WishlistInput): Promise<WishlistResu
     );
     const err = r.addProductsToWishlist.user_errors[0];
     if (err) return { ok: false, message: err.message };
-    return { ok: true, active: true, message: "Ajouté à vos favoris." };
+    return { ok: true, active: true, message: d.wishlistAdded };
   } catch (e) {
     if (e instanceof MagentoError && e.isAuth) {
       // Jeton expiré ou révoqué : la route efface le cookie puis renvoie à la connexion.
-      redirect(`/customer/account/session-expired?next=${encodeURIComponent(path)}`);
+      redirect(localePath(lang, `/customer/account/session-expired?next=${encodeURIComponent(path)}`));
     }
     console.error("toggleWishlist", input.sku, e instanceof Error ? e.message : e);
-    return { ok: false, message: "La mise à jour de vos favoris a échoué, réessayez." };
+    return { ok: false, message: d.wishlistFailed };
   }
 }

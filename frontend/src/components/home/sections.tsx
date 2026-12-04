@@ -1,6 +1,7 @@
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { categoryHref, type CategoryNode } from "@/lib/catalog";
 import { Icon } from "@/components/icon";
+import { getI18n } from "@/lib/i18n/server";
 
 /** Titre de section éditorial : surtitre, titre Fraunces, accroche, lien souligné à droite. */
 export function SectionHeading({
@@ -38,7 +39,6 @@ export function SectionHeading({
   );
 }
 
-const plural = (n: number) => `${n} modèle${n > 1 ? "s" : ""}`;
 
 /*
  * Mosaïque (≥ 1024 px) : 1re catégorie en grand à gauche, deux tuiles carrées, puis une tuile large.
@@ -55,7 +55,8 @@ const MOSAIC = [
  * Tuiles « Acheter par catégorie » : visuels produits Magento (packshots sur fond blanc, petite définition)
  * posés sur un fond neutre (fusion « multiply » qui efface le blanc), titre et « Découvrir » en surimpression.
  */
-export function CategoryMosaic({ categories }: { categories: CategoryNode[] }) {
+export async function CategoryMosaic({ categories }: { categories: CategoryNode[] }) {
+  const { d, tn } = await getI18n();
   return (
     <ul className="myca-scroll-row -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4 lg:grid-rows-[repeat(2,minmax(0,300px))] xl:grid-rows-[repeat(2,minmax(0,330px))]">
       {categories.map((c, i) => (
@@ -82,10 +83,10 @@ export function CategoryMosaic({ categories }: { categories: CategoryNode[] }) {
             <span className={`relative mt-auto flex flex-col items-start gap-2 p-5 md:p-6 ${i === 0 || i === 3 ? "lg:flex-row lg:items-end lg:justify-between lg:gap-3" : ""}`}>
               <span className="flex flex-col gap-1">
                 <span className="type-display-m text-fg [overflow-wrap:normal] [hyphens:none] whitespace-nowrap">{c.name}</span>
-                {c.product_count !== undefined && <span className="type-small text-fg-muted">{plural(c.product_count)}</span>}
+                {c.product_count !== undefined && <span className="type-small text-fg-muted">{tn(d.home.models, c.product_count)}</span>}
               </span>
               <span className={`btn-link -mb-2 shrink-0 text-fg ${i === 0 || i === 3 ? "lg:mb-0" : ""}`}>
-                <span>Découvrir</span>
+                <span>{d.common.discover}</span>
                 <Icon name="arrow-right" size={14} className="transition-transform duration-300 group-hover:translate-x-1" />
               </span>
             </span>
@@ -97,7 +98,8 @@ export function CategoryMosaic({ categories }: { categories: CategoryNode[] }) {
 }
 
 /** Cartes éditoriales des collections : photo portrait (4/5), « Capsule », nom en Fraunces, accroche, lien. */
-export function CollectionCards({ collections }: { collections: CategoryNode[] }) {
+export async function CollectionCards({ collections }: { collections: CategoryNode[] }) {
+  const { d } = await getI18n();
   return (
     <ul className="myca-scroll-row -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 xl:gap-8">
       {collections.map((c) => (
@@ -118,7 +120,7 @@ export function CollectionCards({ collections }: { collections: CategoryNode[] }
               <span className="type-display-m">{c.name}</span>
               {c.myca_tagline && <span className="type-body text-fg-secondary">{c.myca_tagline}</span>}
               <span className="mt-2 w-fit text-sm font-semibold text-fg">
-                <span className="link-underline">Découvrir</span>
+                <span className="link-underline">{d.common.discover}</span>
               </span>
             </span>
           </Link>

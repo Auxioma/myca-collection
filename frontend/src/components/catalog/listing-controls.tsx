@@ -1,26 +1,27 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Aggregation } from "@/lib/catalog";
 import { Icon } from "@/components/icon";
+import { useDict, useI18n } from "@/lib/i18n/client";
+import type { Dictionary } from "@/lib/i18n/dictionaries/fr";
 
 /** Codes d'agrégation non proposés comme filtres (la navigation par catégorie passe par les puces). */
 const HIDDEN = new Set(["category_uid", "category_id"]);
 /** Paramètres d'URL qui ne sont pas des filtres. */
 const NOT_FILTERS = new Set(["sort", "p", "q"]);
 
-const SORTS: [string, string][] = [
-  ["position", "Pertinence"],
-  ["price_asc", "Prix croissant"],
-  ["price_desc", "Prix décroissant"],
-  ["name", "Nom A → Z"],
-];
+const SORTS = ["position", "price_asc", "price_desc", "name"] as const;
 
-const plural = (n: number) => `${n} produit${n > 1 ? "s" : ""}`;
-const groupLabel = (a: Aggregation) => (a.label === "Category" ? "Catégorie" : a.label);
-const optionLabel = (code: string, label: string) => (code === "price" ? label.replace("-", " – ") + " €" : label);
+const groupLabel = (a: Aggregation, d: Dictionary) => (a.label === "Category" ? d.catalog.category : a.label);
+/** Libellé d'option ; tranche de prix Magento « 70-80 » mise au format monétaire de la langue (70,00 € – 80,00 €). */
+const optionLabel = (code: string, label: string, money: (v: number) => string) => {
+  if (code !== "price") return label;
+  const bounds = label.split("-").map((v) => v.trim());
+  return bounds.every((v) => v !== "" && Number.isFinite(Number(v))) ? bounds.map((v) => money(Number(v))).join(" – ") : label;
+};
 
 function useToggleHref() {
   const pathname = usePathname();
@@ -66,6 +67,7 @@ function useSetSort() {
 /* --------------------------------------------------------------- Filtres */
 
 function FilterGroups({ aggregations }: { aggregations: Aggregation[] }) {
+  const { d, money } = useI18n();
   const params = useSearchParams();
   const toggleHref = useToggleHref();
 
@@ -80,7 +82,7 @@ function FilterGroups({ aggregations }: { aggregations: Aggregation[] }) {
             <details key={a.attribute_code} open className="group">
               <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
                 <span className="type-nav text-fg">
-                  {groupLabel(a)}
+                  {groupLabel(a, d)}
                   {selected.length > 0 && <span className="ms-1.5 text-accent-text tabular-nums">({selected.length})</span>}
                 </span>
                 <Icon name="chevron-down" size={16} className="text-fg-muted transition-transform duration-300 ease-premium group-open:rotate-180" />
@@ -88,7 +90,7 @@ function FilterGroups({ aggregations }: { aggregations: Aggregation[] }) {
               <ul className={`pb-5 ${isSize ? "flex flex-wrap gap-2" : "flex flex-col"}`}>
                 {a.options.map((o) => {
                   const on = selected.includes(o.value);
-                  const label = optionLabel(a.attribute_code, o.label);
+                  const label = optionLabel(a.attribute_code, o.label, money);
                   if (isSize) {
                     return (
                       <li key={o.value}>
@@ -132,6 +134,7 @@ function FilterGroups({ aggregations }: { aggregations: Aggregation[] }) {
 
 /** Puces des filtres actifs (retrait un par un) et « Tout effacer ». */
 function ActiveFilters({ aggregations, className = "" }: { aggregations: Aggregation[]; className?: string }) {
+  const { d, money } = useI18n();
   const params = useSearchParams();
   const toggleHref = useToggleHref();
   const clearHref = useClearHref();
@@ -144,8 +147,8 @@ function ActiveFilters({ aggregations, className = "" }: { aggregations: Aggrega
         return {
           code,
           value,
-          label: optionLabel(code, opt ? opt.label : value.replace("_", "-")),
-          group: agg ? groupLabel(agg) : code,
+          label: optionLabel(code, opt ? opt.label : value.replace("_", "-"), money),
+          group: agg ? groupLabel(agg, d) : code,
         };
       });
     });
@@ -153,13 +156,13 @@ function ActiveFilters({ aggregations, className = "" }: { aggregations: Aggrega
 
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
-      <ul className="contents" aria-label="Filtres actifs">
+      <ul className="contents" aria-label={d.catalog.activeFilters}>
         {chips.map((c) => (
           <li key={`${c.code}-${c.value}`}>
             <Link
               href={toggleHref(c.code, c.value)}
               scroll={false}
-              aria-label={`Retirer le filtre ${c.group} : ${c.label}`}
+              aria-label={d.catalog.removeFilter.replace("{group}", c.group).replace("{label}", c.label)}
               className="inline-flex min-h-9 items-center gap-2 bg-gray-100 ps-3 pe-2 text-[13px] text-fg transition-colors duration-200 hover:bg-gray-200"
             >
               {c.label}
@@ -169,7 +172,7 @@ function ActiveFilters({ aggregations, className = "" }: { aggregations: Aggrega
         ))}
       </ul>
       <Link href={clearHref} scroll={false} className="ms-1 inline-flex min-h-9 items-center text-[13px] font-medium text-fg">
-        <span className="link-underline">Tout effacer</span>
+        <span className="link-underline">{d.catalog.clearAll}</span>
       </Link>
     </div>
   );
@@ -178,19 +181,20 @@ function ActiveFilters({ aggregations, className = "" }: { aggregations: Aggrega
 /* --------------------------------------------------------------- Tri */
 
 function SortSelect() {
+  const d = useDict();
   const params = useSearchParams();
   const setSort = useSetSort();
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="text-fg-muted">Trier par</span>
+      <span className="text-fg-muted">{d.catalog.sortBy}</span>
       <span className="relative">
         <select
           value={params.get("sort") ?? "position"}
           onChange={(e) => setSort(e.target.value)}
           className="min-h-11 cursor-pointer appearance-none bg-transparent ps-1 pe-7 text-sm font-medium text-fg"
         >
-          {SORTS.map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
+          {SORTS.map((v) => (
+            <option key={v} value={v}>{d.catalog.sorts[v]}</option>
           ))}
         </select>
         <Icon name="chevron-down" size={16} className="pointer-events-none absolute end-0 top-1/2 -translate-y-1/2 text-fg-muted" />
@@ -200,14 +204,15 @@ function SortSelect() {
 }
 
 function SortOptions() {
+  const d = useDict();
   const params = useSearchParams();
   const setSort = useSetSort();
   const current = params.get("sort") ?? "position";
   return (
     <fieldset className="border-b border-line pb-4">
-      <legend className="type-nav flex min-h-13 items-center text-fg">Trier par</legend>
+      <legend className="type-nav flex min-h-13 items-center text-fg">{d.catalog.sortBy}</legend>
       <div className="flex flex-col">
-        {SORTS.map(([v, l]) => (
+        {SORTS.map((v) => (
           <label key={v} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-fg-secondary has-checked:text-fg">
             <input
               type="radio"
@@ -223,7 +228,7 @@ function SortOptions() {
             >
               <span className={`size-2 rounded-full ${current === v ? "bg-fg" : ""}`} />
             </span>
-            {l}
+            {d.catalog.sorts[v]}
           </label>
         ))}
       </div>
@@ -248,6 +253,7 @@ export function ListingLayout({
   total: number;
   children: React.ReactNode;
 }) {
+  const { d, tn } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const clearHref = useClearHref();
@@ -279,25 +285,25 @@ export function ListingLayout({
           className="type-nav inline-flex min-h-11 items-center gap-2.5 text-fg"
         >
           <Icon name="sliders" size={18} />
-          Filtrer &amp; trier
+          {d.catalog.filterAndSort}
           {activeCount > 0 && (
             <span className="inline-flex size-5 items-center justify-center rounded-full bg-fg text-[10px] tracking-normal text-white tabular-nums">
               {activeCount}
             </span>
           )}
         </button>
-        <p className="type-small text-fg-muted tabular-nums" aria-live="polite">{plural(total)}</p>
+        <p className="type-small text-fg-muted tabular-nums" aria-live="polite">{tn(d.catalog.products, total)}</p>
       </div>
 
       <div className="grid gap-x-12 pt-5 lg:grid-cols-[220px_minmax(0,1fr)] lg:pt-10 xl:gap-x-16">
-        <aside className="hidden lg:block" aria-label="Filtres">
-          <p className="type-overline border-b border-line pb-4 text-fg-muted">Filtrer</p>
+        <aside className="hidden lg:block" aria-label={d.catalog.filters}>
+          <p className="type-overline border-b border-line pb-4 text-fg-muted">{d.catalog.filter}</p>
           <FilterGroups aggregations={aggregations} />
         </aside>
 
         <div className="min-w-0">
           <div className="hidden items-center justify-between gap-4 border-b border-line pb-3 lg:flex">
-            <p className="type-small text-fg-secondary tabular-nums" aria-live="polite">{plural(total)}</p>
+            <p className="type-small text-fg-secondary tabular-nums" aria-live="polite">{tn(d.catalog.products, total)}</p>
             <SortSelect />
           </div>
           <ActiveFilters aggregations={aggregations} className="mb-6 lg:mt-5 lg:mb-8" />
@@ -314,12 +320,12 @@ export function ListingLayout({
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-2">
           <div>
-            <p id="filters-title" className="type-nav text-fg">Filtrer &amp; trier</p>
+            <p id="filters-title" className="type-nav text-fg">{d.catalog.filterAndSort}</p>
             <p className="type-small text-fg-muted">
-              {activeCount > 0 ? `${activeCount} filtre${activeCount > 1 ? "s" : ""} actif${activeCount > 1 ? "s" : ""}` : "Aucun filtre actif"}
+              {activeCount > 0 ? tn(d.catalog.activeCount, activeCount) : d.catalog.noActiveFilter}
             </p>
           </div>
-          <button type="button" onClick={close} aria-label="Fermer les filtres" className="-me-2 inline-flex size-11 items-center justify-center text-fg">
+          <button type="button" onClick={close} aria-label={d.catalog.closeFilters} className="-me-2 inline-flex size-11 items-center justify-center text-fg">
             <Icon name="x" />
           </button>
         </div>
@@ -336,10 +342,10 @@ export function ListingLayout({
             tabIndex={activeCount === 0 ? -1 : undefined}
             className="btn btn-outline px-3"
           >
-            Tout effacer
+            {d.catalog.clearAll}
           </Link>
           <button type="button" onClick={close} className="btn btn-primary px-3">
-            Voir {plural(total)}
+            {tn(d.catalog.showProducts, total)}
           </button>
         </div>
       </dialog>

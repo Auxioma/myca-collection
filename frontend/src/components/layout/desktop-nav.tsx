@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { useEffect, useRef, useState } from "react";
 import type { CategoryNode } from "@/lib/catalog";
 import { Icon } from "@/components/icon";
 import { useUi } from "./ui-store";
+import { useDict } from "@/lib/i18n/client";
 
 const href = (urlPath: string) => `/${urlPath}`;
 
@@ -16,6 +17,7 @@ const href = (urlPath: string) => `/${urlPath}`;
  */
 export function DesktopNav({ items, productTypes }: { items: CategoryNode[]; productTypes: CategoryNode[] }) {
   const { pathname } = useUi();
+  const d = useDict();
   // Le sous-menu ouvert est lié à la page où il a été ouvert : il se ferme seul à la navigation.
   const [openState, setOpenState] = useState<{ uid: string; path: string } | null>(null);
   const open = openState?.path === pathname ? openState.uid : null;
@@ -39,7 +41,7 @@ export function DesktopNav({ items, productTypes }: { items: CategoryNode[]; pro
   const isActive = (urlPath: string) => pathname.startsWith(`/${urlPath}`);
 
   return (
-    <nav aria-label="Menu principal" className="hidden h-full lg:block">
+    <nav aria-label={d.header.mainMenu} className="hidden h-full lg:block">
       <ul className="flex h-full items-stretch gap-x-8 xl:gap-x-11">
         {items.map((item) => {
           const children = (item.children ?? []).filter((c) => c.include_in_menu);
@@ -74,7 +76,7 @@ export function DesktopNav({ items, productTypes }: { items: CategoryNode[]; pro
                     onClick={() => setOpen(expanded ? null : item.uid)}
                   >
                     <Icon name="chevron-down" size={14} className={`transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
-                    <span className="sr-only">Afficher le sous-menu {item.name}</span>
+                    <span className="sr-only">{d.header.subMenu.replace("{name}", item.name)}</span>
                   </button>
                 )}
               </span>
@@ -86,7 +88,7 @@ export function DesktopNav({ items, productTypes }: { items: CategoryNode[]; pro
                 >
                   <div className="mx-auto grid max-w-[1600px] grid-cols-[230px_minmax(0,1fr)] gap-10 px-10 pt-9 pb-11 xl:grid-cols-[270px_minmax(0,1fr)] xl:gap-16">
                     <div className="flex flex-col">
-                      <p className="type-overline mb-4 text-fg-muted">Par produit</p>
+                      <p className="type-overline mb-4 text-fg-muted">{d.header.byProduct}</p>
                       <ul className="flex flex-col">
                         {productTypes.map((type) => (
                           <li key={type.uid}>
@@ -103,19 +105,19 @@ export function DesktopNav({ items, productTypes }: { items: CategoryNode[]; pro
                         ))}
                       </ul>
                       <Link href={href(item.url_path)} className="btn-link mt-auto pt-6 text-fg">
-                        <span className="whitespace-nowrap">Voir toutes les collections</span>
+                        <span className="whitespace-nowrap">{d.header.allCollections}</span>
                         <Icon name="arrow-right" size={16} />
                       </Link>
                     </div>
                     <div>
                       <div className="mb-4 flex items-center justify-between">
-                        <p className="type-overline text-fg-muted">Nos collections</p>
+                        <p className="type-overline text-fg-muted">{d.header.ourCollections}</p>
                         <button
                           type="button"
                           onClick={() => setOpen(null)}
                           className="type-nav -me-2 inline-flex h-11 items-center gap-2 px-2 text-fg-secondary hover:text-fg"
                         >
-                          Fermer <Icon name="x" size={16} />
+                          {d.common.close} <Icon name="x" size={16} />
                         </button>
                       </div>
                       <ul
