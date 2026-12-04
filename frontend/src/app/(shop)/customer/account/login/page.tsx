@@ -19,10 +19,10 @@ async function Form({ searchParams }: PageProps<"/customer/account/login">) {
 
 export default function LoginPage(props: PageProps<"/customer/account/login">) {
   return (
-    <div className="container-site pb-16">
+    <div className="myca-auth container-site pb-16 md:pb-24">
       <AuthHeading title="Mon compte MYCA" text="Connectez-vous pour suivre vos commandes, vos retours et vos passeports." />
-      <div className="mx-auto grid max-w-[980px] gap-4 md:grid-cols-2">
-        <Suspense fallback={<div className="min-h-[440px] animate-pulse rounded-xl bg-surface-subtle" />}>
+      <div className="mx-auto grid max-w-[1040px] gap-10 md:grid-cols-2 md:gap-12">
+        <Suspense fallback={<div className="min-h-[440px] animate-pulse bg-surface-subtle" />}>
           <Form {...props} />
         </Suspense>
         <div className="flex flex-col gap-4">

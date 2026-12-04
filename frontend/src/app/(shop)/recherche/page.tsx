@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getOptionLabels, getProducts } from "@/lib/catalog";
-import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
+import { categoryHref, getMenu, getOptionLabels, getProducts } from "@/lib/catalog";
 import { ProductGrid, ProductGridSkeleton } from "@/components/catalog/product-card";
-import { FilterSidebar, ListingControls } from "@/components/catalog/listing-controls";
+import { ListingLayout } from "@/components/catalog/listing-controls";
+import { ListingHeader } from "@/components/catalog/listing-header";
+import { EmptyState } from "@/components/catalog/empty-state";
 import { parseListingParams } from "@/components/catalog/category-view";
 
 export const metadata: Metadata = { title: "Recherche", robots: { index: false } };
+
+const CRUMBS = [{ label: "Recherche" }];
 
 async function Results({ searchParams }: PageProps<"/recherche">) {
   const sp = await searchParams;
@@ -15,45 +18,81 @@ async function Results({ searchParams }: PageProps<"/recherche">) {
   const { filters, sort, page } = parseListingParams(sp);
 
   if (!q) {
-    return <p className="py-10 text-center text-fg-secondary">Saisissez un mot-clé pour lancer la recherche.</p>;
+    return (
+      <>
+        <ListingHeader crumbs={CRUMBS} overline="Recherche" title="Que cherchez-vous ?" />
+        <div className="container-site py-12">
+          <p className="type-body text-center text-fg-secondary">Saisissez un mot-clé pour lancer la recherche.</p>
+        </div>
+      </>
+    );
   }
 
   const [listing, collections] = await Promise.all([
     getProducts({ search: q, filters, sort: sp.sort ? sort : undefined, page }),
     getOptionLabels("myca_collection"),
   ]);
+  const filtered = Object.values(filters).some((v) => v.length > 0);
+
+  if (listing.total_count === 0 && !filtered) {
+    const menu = await getMenu();
+    return (
+      <>
+        <ListingHeader crumbs={CRUMBS} overline="Recherche" title={<>Résultats pour « {q} »</>} />
+        <div className="container-site py-10 md:py-14">
+          <EmptyState
+            title="Aucun produit ne correspond à votre recherche."
+            text="Essayez un autre mot-clé, ou parcourez nos collections."
+            action={{ href: "/collections", label: "Voir les collections" }}
+          >
+            {menu.length > 0 && (
+              <ul className="mt-8 flex flex-wrap justify-center gap-2" aria-label="Parcourir le catalogue">
+                {menu.filter((c) => c.url_path !== "collections").map((c) => (
+                  <li key={c.uid}>
+                    <Link
+                      href={categoryHref(c.url_path)}
+                      className="type-nav inline-flex min-h-11 items-center border border-line px-4 text-fg-secondary transition-colors duration-200 hover:border-fg hover:text-fg"
+                    >
+                      {c.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </EmptyState>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
-      <h1 className="mb-5 text-[28px] leading-9 font-semibold md:text-[34px]">
-        Résultats pour « {q} »
-      </h1>
-      {listing.total_count === 0 ? (
-        <div className="rounded-lg border border-dashed border-line-strong px-6 py-12 text-center">
-          <p className="font-semibold">Aucun produit ne correspond à votre recherche.</p>
-          <p className="mt-1 text-sm text-fg-secondary">Essayez un autre mot-clé, ou parcourez nos collections.</p>
-          <Link href="/collections" className="mt-3 inline-block text-sm font-semibold text-accent-text underline">
-            Voir les collections
-          </Link>
-        </div>
-      ) : (
-        <div className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
-          <FilterSidebar aggregations={listing.aggregations} />
-          <div className="min-w-0">
-            <ListingControls aggregations={listing.aggregations} total={listing.total_count} />
-            <ProductGrid products={listing.items} collections={collections} priorityCount={4} />
-          </div>
-        </div>
-      )}
+      <ListingHeader
+        crumbs={CRUMBS}
+        overline="Recherche"
+        title={<>Résultats pour « {q} »</>}
+      />
+      <div className="container-site">
+        <ListingLayout aggregations={listing.aggregations} total={listing.total_count}>
+          {listing.items.length > 0 ? (
+            <ProductGrid products={listing.items} collections={collections} priorityCount={4} withSidebar />
+          ) : (
+            <EmptyState
+              title="Aucun produit ne correspond à ces filtres."
+              text="Retirez un ou plusieurs filtres pour élargir la sélection."
+              action={{ href: `/recherche?q=${encodeURIComponent(q)}`, label: "Effacer les filtres" }}
+            />
+          )}
+        </ListingLayout>
+      </div>
     </>
   );
 }
 
 export default function SearchPage(props: PageProps<"/recherche">) {
   return (
-    <div className="container-site pb-14">
-      <Breadcrumbs items={[{ label: "Recherche" }]} />
-      <Suspense fallback={<ProductGridSkeleton />}>
+    <div className="pb-16">
+      <Suspense fallback={<div className="container-site py-10"><ProductGridSkeleton /></div>}>
         <Results {...props} />
       </Suspense>
     </div>

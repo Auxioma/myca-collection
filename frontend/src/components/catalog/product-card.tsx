@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { formatPrice, productHref, type ProductCard as Card } from "@/lib/catalog";
 
+/* Badges : petits, carrés, en capitales (promotion et best-seller en rouge, nouveauté en blanc, rupture en gris). */
 const TONES = {
-  danger: "bg-red-100 text-red-700",
-  info: "bg-blue-100 text-blue-700",
-  neutral: "bg-gray-100 text-gray-700",
+  danger: "bg-red-600 text-white",
+  info: "bg-white text-navy-900",
+  neutral: "bg-gray-700 text-white",
 } as const;
 
 /**
- * Carte produit (même présentation que la grille Hyvä) : badge, visuel, nom, collection, prix,
+ * Carte produit sans cadre (visuel 4/5 sur fond neutre, packshot en fusion « multiply ») : badge, visuel, nom, collection, prix,
  * pastilles de couleur et tailles disponibles. `collections` traduit l'identifiant myca_collection en libellé.
+ * Un seul visuel par produit (small_image) : pas de bascule sur une deuxième image au survol, seulement un léger zoom.
  */
 export function ProductCard({
   product,
@@ -30,9 +32,9 @@ export function ProductCard({
   return (
     <Link
       href={productHref(product.url_key)}
-      className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface transition-shadow hover:shadow-card"
+      className="group relative flex h-full flex-col gap-3.5"
     >
-      <span className="relative block aspect-square bg-white p-3">
+      <span className="relative block aspect-portrait overflow-hidden bg-gray-100 p-5 md:p-7">
         {product.small_image?.url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -42,28 +44,33 @@ export function ProductCard({
             height={480}
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : undefined}
-            className="size-full object-contain transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
+            className="media-zoom size-full object-contain mix-blend-multiply"
           />
         )}
         {badge && (
-          <span className={`absolute top-2.5 left-2.5 rounded-pill px-2 py-0.5 text-[11px] leading-4 font-semibold ${TONES[badge.tone]}`}>
+          <span className={`absolute top-2.5 left-2.5 px-1.5 py-1 text-[10px] leading-none font-semibold tracking-[0.12em] uppercase md:top-3 md:left-3 md:px-2 ${TONES[badge.tone]}`}>
             {badge.label}
           </span>
         )}
       </span>
-      <span className="flex flex-1 flex-col gap-1 px-3 pt-1 pb-3.5">
-        <span className="text-sm leading-5 font-semibold group-hover:underline">{product.name}</span>
+      <span className="flex flex-1 flex-col gap-1 pb-1">
+        <span className="text-sm leading-5 font-medium text-fg decoration-1 underline-offset-4 group-hover:underline">{product.name}</span>
         {collection && <span className="text-xs leading-4 text-fg-muted">{collection}</span>}
-        <span className="mt-0.5 flex items-baseline gap-2 text-sm tabular-nums">
-          <span className="font-semibold">{formatPrice(final_price)}</span>
-          {onSale && <s className="text-xs text-fg-muted">{formatPrice(regular_price)}</s>}
+        <span className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
+          <span className={`font-semibold ${onSale ? "text-accent-text" : "text-fg"}`}>{formatPrice(final_price)}</span>
+          {onSale && (
+            <s className="text-xs text-fg-muted">
+              <span className="sr-only">Prix initial : </span>
+              {formatPrice(regular_price)}
+            </s>
+          )}
         </span>
         {colors.length > 0 && (
-          <span className="mt-1 flex gap-1" aria-label={`Couleurs : ${colors.map((c) => c.label).join(", ")}`}>
+          <span className="mt-1.5 flex gap-1.5" aria-label={`Couleurs : ${colors.map((c) => c.label).join(", ")}`}>
             {colors.map((c) => (
               <span
                 key={c.value_index}
-                className="size-3.5 rounded-full border border-line-strong"
+                className="size-3 rounded-full border border-black/15"
                 style={{ background: c.swatch_data?.value ?? "#ccc" }}
                 title={c.label}
               />
@@ -71,7 +78,7 @@ export function ProductCard({
           </span>
         )}
         {sizes.length > 0 && (
-          <span className="text-xs text-fg-muted" aria-label={`Tailles : ${sizes.map((s) => s.label).join(", ")}`}>
+          <span className="text-[11px] leading-4 tracking-wide text-fg-muted" aria-label={`Tailles : ${sizes.map((s) => s.label).join(", ")}`}>
             {sizes.map((s) => s.label).join(" · ")}
           </span>
         )}
@@ -80,17 +87,23 @@ export function ProductCard({
   );
 }
 
+/** Grille : 2 colonnes en mobile, 3 en tablette, 4 en desktop (3 à côté de la colonne de filtres). */
+const gridCols = (withSidebar: boolean) =>
+  `grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 md:gap-y-12 ${withSidebar ? "" : "xl:grid-cols-4"}`;
+
 export function ProductGrid({
   products,
   collections,
   priorityCount = 0,
+  withSidebar = false,
 }: {
   products: Card[];
   collections?: Record<string, string>;
   priorityCount?: number;
+  withSidebar?: boolean;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+    <ul className={gridCols(withSidebar)}>
       {products.map((p, i) => (
         <li key={p.uid} className="min-w-0">
           <ProductCard product={p} collections={collections} priority={i < priorityCount} />
@@ -102,10 +115,10 @@ export function ProductGrid({
 
 export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4" aria-hidden="true">
+    <ul className={gridCols(false)} aria-hidden="true">
       {Array.from({ length: count }, (_, i) => (
-        <li key={i} className="flex flex-col gap-2.5 rounded-lg border border-line p-3">
-          <span className="block aspect-square animate-pulse rounded-md bg-surface-subtle" />
+        <li key={i} className="flex flex-col gap-2.5">
+          <span className="block aspect-portrait animate-pulse bg-gray-100" />
           <span className="h-4 w-3/4 animate-pulse rounded bg-surface-subtle" />
           <span className="h-4 w-1/3 animate-pulse rounded bg-surface-subtle" />
         </li>

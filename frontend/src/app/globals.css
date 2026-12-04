@@ -67,6 +67,16 @@
     --breakpoint-2xl: 100rem;
 
     --container-site: 1200px;
+
+    /* Mouvement : une courbe douce et trois durées, neutralisées par prefers-reduced-motion (voir plus bas). */
+    --ease-premium: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Proportions d'images du site public : aspect-portrait, aspect-product, aspect-landscape, aspect-banner. */
+    --aspect-portrait: 4 / 5;
+    --aspect-product: 3 / 4;
+    --aspect-landscape: 3 / 2;
+    --aspect-banner: 21 / 9;
 }
 
 @theme inline {
@@ -166,7 +176,12 @@
   body {
     @apply bg-surface font-sans text-fg antialiased;
   }
-  h1, h2, h3 {
+  /*
+   * Police de titrage (Fraunces) : par défaut seulement pour les titres du contenu (<main>), avec une spécificité
+   * nulle pour que toute classe (font-sans, type-*) l'emporte. L'habillage (en-tête, pied de page, menus,
+   * dialogues hors <main>) reste en Inter ; ailleurs, la police de titrage s'obtient avec font-display ou type-display-*.
+   */
+  :where(main) :where(h1, h2, h3) {
     @apply font-display;
     font-optical-sizing: auto;
   }
@@ -216,4 +231,1131 @@
     content-visibility: visible;
     block-size: auto;
   }
+}
+
+/* ==========================================================================
+ * Fondations visuelles du site public (refonte « premium »)
+ * ========================================================================== */
+
+/* Durées de mouvement partagées (les courbes sont dans @theme : ease-premium, ease-out-expo). */
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 260ms;
+  --motion-slow: 600ms;
+}
+
+/*
+ * Site public uniquement (classe posée par ShopChrome) : rayons resserrés pour un rendu plus net.
+ * Les espaces client et partenaire et le tunnel de commande gardent les rayons des jetons Hyvä.
+ */
+.myca-shop {
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+}
+
+/* --- Échelle typographique --------------------------------------------------
+ * type-display-xl / -l / -m : titres éditoriaux (Fraunces), taille fluide entre 375 et 1600 px.
+ * type-overline : surtitre et étiquette (Inter, capitales espacées). type-nav : entrées de menu.
+ * type-body : texte courant. type-small : mentions et légendes.
+ */
+@utility type-display-xl {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@utility type-display-l {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  font-size: clamp(2rem, 1.45rem + 1.9vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+@utility type-display-m {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  font-size: clamp(1.5rem, 1.25rem + 0.85vw, 2.125rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+@utility type-overline {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+@utility type-nav {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@utility type-body {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+@utility type-small {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* --- Rythme vertical des sections ----------------------------------------- */
+@utility section-y {
+  padding-block: clamp(3.5rem, 2.2rem + 4.5vw, 7rem);
+}
+@utility section-y-sm {
+  padding-block: clamp(2.5rem, 1.8rem + 2.4vw, 4.5rem);
+}
+@utility section-head {
+  margin-bottom: clamp(1.5rem, 1.1rem + 1.4vw, 2.75rem);
+}
+
+/* --- Images ----------------------------------------------------------------
+ * media-frame : cadre neutre qui rogne ; media-cover : image qui remplit le cadre ;
+ * media-zoom : léger zoom au survol d'un parent .group (désactivé sans survol et si mouvement réduit).
+ */
+@utility media-frame {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--myca-surface-subtle);
+}
+@utility media-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@utility media-zoom {
+  transition: transform var(--motion-slow) var(--ease-premium);
+  @media (hover: hover) {
+    :where(.group):hover & {
+      transform: scale(1.045);
+    }
+  }
+}
+
+/* Lien souligné animé (le trait se redessine au survol). */
+@utility link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 1px;
+  padding-bottom: 2px;
+  transition: background-size var(--motion-base) var(--ease-premium);
+  &:hover {
+    background-size: 0% 1px;
+    background-position: 100% 100%;
+  }
+}
+
+/* --- Boutons ---------------------------------------------------------------
+ * Rectangulaires, capitales espacées, 48 px de haut (cible tactile ≥ 44 px).
+ * .btn + .btn-primary (marine), .btn-accent (rouge), .btn-outline (contour), .btn-light (sur fond sombre),
+ * .btn-link (lien souligné, sans cadre).
+ */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.75rem;
+    border: 1px solid transparent;
+    border-radius: 0;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition:
+      background-color var(--motion-base) var(--ease-premium),
+      color var(--motion-base) var(--ease-premium),
+      border-color var(--motion-base) var(--ease-premium);
+    &:disabled,
+    &[aria-disabled="true"] {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  }
+  .btn-primary {
+    background-color: var(--color-navy-900);
+    color: var(--color-white);
+    &:hover {
+      background-color: var(--color-navy-700);
+    }
+  }
+  .btn-accent {
+    background-color: var(--color-red-600);
+    color: var(--color-white);
+    &:hover {
+      background-color: var(--color-red-700);
+    }
+  }
+  .btn-outline {
+    border-color: currentColor;
+    background-color: transparent;
+    color: var(--myca-text-primary);
+    &:hover {
+      background-color: var(--myca-text-primary);
+      border-color: var(--myca-text-primary);
+      color: var(--color-white);
+    }
+  }
+  .btn-light {
+    background-color: var(--color-white);
+    color: var(--color-navy-900);
+    &:hover {
+      background-color: var(--color-gold-100);
+    }
+  }
+  .btn-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    & > span:first-child {
+      background-image: linear-gradient(currentColor, currentColor);
+      background-repeat: no-repeat;
+      background-position: 0 100%;
+      background-size: 100% 1px;
+      padding-bottom: 3px;
+      transition: background-size var(--motion-base) var(--ease-premium);
+    }
+    &:hover > span:first-child {
+      background-size: 0% 1px;
+      background-position: 100% 100%;
+    }
+  }
+}
+
+/* --- En-tête ---------------------------------------------------------------- */
+
+/* Bandeau d'annonce : en mobile, les messages se succèdent en fondu (CSS seul) ; en ≥ 1024 px, côte à côte. */
+@keyframes myca-announce {
+  0% { opacity: 0; transform: translateY(6px); }
+  3%, 30% { opacity: 1; transform: none; }
+  33.333%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+@media (width < 64rem) {
+  .myca-announce-item {
+    position: absolute;
+    inset: 0;
+    animation: myca-announce 12s var(--ease-premium) infinite both;
+  }
+  .myca-announce-item:nth-child(2) { animation-delay: 4s; }
+  .myca-announce-item:nth-child(3) { animation-delay: 8s; }
+}
+@media (width < 64rem) and (prefers-reduced-motion: reduce) {
+  .myca-announce-item { animation: none; opacity: 0; }
+  .myca-announce-item:first-child { opacity: 1; }
+}
+
+/* Menu mobile plein écran : entrée en fondu et glissé ; défilement de la page bloqué tant qu'il est ouvert. */
+@keyframes myca-drawer-in {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: none; }
+}
+.myca-drawer[open] {
+  animation: myca-drawer-in var(--motion-base) var(--ease-out-expo);
+}
+html:has(.myca-drawer[open]) {
+  overflow: hidden;
+}
+
+/* Panneaux de l'en-tête (méga-menu, recherche) : apparition douce. */
+@keyframes myca-panel-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.myca-panel-in {
+  animation: myca-panel-in var(--motion-base) var(--ease-premium);
+}
+
+/* Bouton à contour sur fond sombre (bannières, visuels). */
+@layer components {
+  .btn-outline-light {
+    border-color: rgb(255 255 255 / 0.7);
+    background-color: transparent;
+    color: var(--color-white);
+    &:hover {
+      border-color: var(--color-white);
+      background-color: var(--color-white);
+      color: var(--color-navy-900);
+    }
+  }
+}
+
+/* --- Accueil -----------------------------------------------------------------
+ * Bannière : zoom lent sur la photo active, entrée du texte, fondu du bord gauche de la photo (≥ 1024 px).
+ */
+@keyframes myca-kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+.myca-kenburns {
+  animation: myca-kenburns 9s var(--ease-premium) both;
+  transform-origin: 60% 40%;
+}
+@keyframes myca-hero-copy {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.myca-hero-copy {
+  animation: myca-hero-copy 900ms var(--ease-out-expo) 150ms both;
+}
+@media (width >= 64rem) {
+  .myca-hero-photo {
+    mask-image: linear-gradient(to right, transparent 0%, #000 34%);
+  }
+}
+
+/* Rangées défilantes (carrousels produits, tuiles en mobile) : défilement natif, sans barre visible. */
+.myca-scroll-row {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/*
+ * Apparition au défilement (composant Reveal) : la classe myca-reveal n'est posée par le script que pour les
+ * blocs encore hors écran et hors mouvement réduit ; sans JavaScript, tout reste visible.
+ */
+.myca-reveal {
+  transition:
+    opacity 800ms var(--ease-premium),
+    transform 800ms var(--ease-out-expo);
+  &:not([data-shown]) {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* --- Catalogue ---------------------------------------------------------------
+ * Panneau « Filtrer & trier » (mobile / tablette) : glisse depuis la droite ; page bloquée tant qu'il est ouvert.
+ */
+@keyframes myca-sheet-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes myca-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.myca-sheet[open] {
+  animation: myca-sheet-in var(--motion-base) var(--ease-out-expo);
+}
+.myca-sheet[open]::backdrop {
+  animation: myca-backdrop-in var(--motion-base) var(--ease-premium);
+}
+html:has(.myca-sheet[open]) {
+  overflow: hidden;
+}
+
+/* Mouvement réduit : transitions et animations quasi instantanées partout. */
+@media (prefers-reduced-motion: reduce) {
+  .myca-kenburns,
+  .myca-hero-copy {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --- Fiche produit -------------------------------------------------------------
+ * Visionneuse plein écran et confirmation d'ajout au panier (dialogues natifs) : apparition douce,
+ * défilement de la page bloqué tant qu'ils sont ouverts.
+ */
+.myca-lightbox[open] {
+  animation: myca-backdrop-in var(--motion-base) var(--ease-premium);
+}
+@keyframes myca-added-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+.myca-added[open] {
+  animation: myca-added-in var(--motion-base) var(--ease-out-expo);
+}
+.myca-added[open]::backdrop,
+.myca-lightbox[open]::backdrop {
+  animation: myca-backdrop-in var(--motion-base) var(--ease-premium);
+}
+html:has(.myca-lightbox[open], .myca-added[open]) {
+  overflow: hidden;
+}
+
+/* --- Pages de service (contenu CMS Magento) -------------------------------------
+ * .cms-prose met en forme le HTML Page Builder tel qu'il arrive de Magento (blocs myca-rx-*, myca-faq-*,
+ * myca-doc-*, myca-lg-*, myca-ship-*, myca-qm-*, myca-pv-*), sans le modifier : bannière éditoriale, colonne de
+ * lecture d'environ 68 caractères, grilles sans cadres, accordéons. .cms-legal : textes juridiques, plus sobres.
+ * Les icônes des blocs (myca-pb-icon-*, fichiers SVG du thème Hyvä) ne sont pas reprises : filets à la place.
+ */
+.cms-prose {
+  --cms-line: var(--myca-border-default);
+  --cms-band: var(--myca-surface-subtle);
+  --cms-measure: 68ch;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--myca-text-secondary);
+
+  /* Texte courant */
+  & :where(p, ul, ol, dl, table, blockquote) { margin-block: 0 1rem; }
+  & :where(p, ul, ol, dl, table, blockquote):last-child { margin-bottom: 0; }
+  & :where(ul, ol) { padding-inline-start: 1.25rem; }
+  & :where(ul) { list-style: disc; }
+  & :where(ol) { list-style: decimal; }
+  & :where(li) { margin-block: 0.25rem; }
+  & :where(li)::marker { color: var(--color-gray-400, #858d9a); }
+  & :where(strong, b, dt) { font-weight: 600; color: var(--myca-text-primary); }
+  & :where(a:not([class])) {
+    color: var(--myca-text-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--color-gray-400, #858d9a);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--motion-fast) var(--ease-premium);
+    &:hover { text-decoration-color: currentColor; }
+  }
+  & :where(h1, h2, h3) {
+    color: var(--myca-text-primary);
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 500;
+    text-wrap: balance;
+  }
+  & :where(h2) { font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem); line-height: 1.2; letter-spacing: -0.01em; margin-block: 0 1rem; }
+  & :where(h3) { font-size: 1.125rem; line-height: 1.35; margin-block: 0 0.5rem; }
+  & :where(img) { max-width: 100%; height: auto; }
+  & :where(figure) { margin: 0; }
+  & :where(blockquote) {
+    border-inline-start: 2px solid var(--myca-accent-bg);
+    padding-inline-start: 1.25rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.5;
+    color: var(--myca-text-primary);
+  }
+  & :where(hr) { border: 0; border-top: 1px solid var(--cms-line); margin-block: 2.5rem; }
+  & [id] { scroll-margin-top: 7rem; }
+  & .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
+  /* Donnée à fournir par MYCA avant la mise en ligne (visible, mais discrète). */
+  & mark.myca-todo {
+    background: var(--color-amber-100, #fef3c7);
+    color: var(--color-amber-700, #b45309);
+    padding: 0.05em 0.3em;
+    font-size: 0.875em;
+  }
+
+  /* Tableaux : lignes fines, en-têtes en capitales ; défilement interne en mobile, jamais de la page. */
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    @media (width < 48rem) {
+      display: block;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+  & :is(th, td) { padding: 0.875rem 1rem 0.875rem 0; border-bottom: 1px solid var(--cms-line); text-align: start; vertical-align: top; }
+  & thead th {
+    border-bottom-color: var(--myca-text-primary);
+    font-size: 0.6875rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--myca-text-primary);
+    white-space: nowrap;
+  }
+  & tbody th { font-weight: 600; color: var(--myca-text-primary); }
+
+  /* Espacement entre blocs Page Builder */
+  & [data-content-type="row"] + [data-content-type="row"],
+  & [data-content-type="html"] + [data-content-type="html"] {
+    margin-top: clamp(3rem, 2.2rem + 2.6vw, 5rem);
+  }
+
+  /* Boutons du contenu (myca-btn, boutons de consentement) : boutons rectangulaires du site. */
+  & :is(.myca-btn, .myca-cookies-btn, .myca-lg-link) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.625rem 1.25rem;
+    border: 1px solid var(--myca-text-primary);
+    border-radius: 0;
+    background: transparent;
+    color: var(--myca-text-primary);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color var(--motion-base) var(--ease-premium), color var(--motion-base) var(--ease-premium);
+    &:hover { background: var(--myca-text-primary); color: var(--color-white); }
+  }
+  & .myca-btn-primary { background: var(--myca-hero-bg); border-color: var(--myca-hero-bg); color: var(--color-white); }
+  & .myca-lg-link { min-height: 2.25rem; padding-block: 0.375rem; }
+
+  /* ---- Bannière (porte le titre de la page) : prolonge le bandeau gris du fil d'Ariane, visuel à droite ---- */
+  & .myca-rx-hero {
+    position: relative;
+    display: grid;
+    gap: 1.5rem;
+    padding-top: 0.5rem;
+    padding-bottom: 2.5rem;
+    background: var(--cms-band);
+    box-shadow: 0 0 0 100vmax var(--cms-band);
+    clip-path: inset(0 -100vmax);
+    @media (width >= 48rem) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      align-items: center;
+      gap: 3rem;
+      padding-bottom: 3.5rem;
+    }
+    & figure {
+      order: 2;
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 3 / 2;
+      background: var(--color-gray-200, #e5e7eb);
+    }
+    & figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  }
+  & .myca-rx-hero-text {
+    order: 1;
+    padding-top: 0.75rem;
+    @media (width >= 48rem) { padding-block: 1.5rem; }
+    /* Surtitre de la rubrique (fourni par CmsView) précédé du filet tricolore, comme le bandeau des listes. */
+    &::before {
+      content: var(--cms-overline, none);
+      display: block;
+      margin-bottom: 1rem;
+      padding-inline-start: 4.25rem;
+      background: linear-gradient(to right, var(--color-flag-blue, #1f3a93) 0 1rem, var(--color-gray-300, #d1d5db) 1rem 2rem, var(--color-red-600, #d71920) 2rem 3rem) no-repeat left center / 3rem 2px;
+      font-family: var(--font-sans);
+      font-size: 0.6875rem;
+      line-height: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--myca-accent-text);
+    }
+    & h1 {
+      font-size: clamp(2rem, 1.45rem + 1.9vw, 3.25rem);
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+      max-width: 18ch;
+      margin: 0;
+    }
+    & p { max-width: 36rem; margin-top: 1rem; font-size: 0.9375rem; line-height: 1.6; }
+    & h1 + p { margin-top: 1rem; }
+  }
+
+  /* ---- Mise en page à colonne (FAQ, CGV, CGU, confidentialité, cookies) : sommaire collant à gauche ---- */
+  & .myca-faq-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 4rem;
+    row-gap: 2.5rem;
+    & > .myca-rx-hero { grid-column: 1 / -1; }
+    & > [data-content-type="html"] + [data-content-type="html"] { margin-top: 0; }
+    @media (width < 64rem) {
+      & > .myca-faq-aside { display: contents; }
+      & .myca-faq-nav { order: 2; }
+      & > :is(.myca-faq-content, .myca-doc-content) { order: 3; }
+      & .myca-faq-help { order: 4; }
+    }
+    @media (width >= 64rem) {
+      grid-template-columns: 15rem minmax(0, 1fr);
+      padding-top: 1rem;
+      & > .myca-faq-aside {
+        position: sticky;
+        top: 7rem;
+        align-self: start;
+        display: flex;
+        flex-direction: column;
+        gap: 2.5rem;
+      }
+    }
+  }
+  & :is(.myca-faq-content, .myca-doc-content) { max-width: var(--cms-measure); }
+
+  /* Sommaire / rubriques */
+  & .myca-faq-nav ul { list-style: none; padding: 0; margin: 0; }
+  & .myca-faq-nav li { margin: 0; }
+  & .myca-faq-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-block: 0.375rem;
+    border-bottom: 1px solid var(--cms-line);
+    color: var(--myca-text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    text-decoration: none;
+    transition: color var(--motion-fast) var(--ease-premium);
+    &:hover { color: var(--myca-text-primary); }
+  }
+  & .myca-doc-nav-title {
+    margin-bottom: 0.5rem;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--myca-text-primary);
+  }
+  /* FAQ en mobile : rubriques en rangée défilante */
+  @media (width < 64rem) {
+    & .myca-faq-nav:not(.myca-doc-nav) ul {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: -1rem;
+      padding-inline: 1rem;
+      &::-webkit-scrollbar { display: none; }
+    }
+    & .myca-faq-nav:not(.myca-doc-nav) a {
+      white-space: nowrap;
+      border: 1px solid var(--cms-line);
+      padding-inline: 1rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    & .myca-doc-nav { padding: 1.25rem; background: var(--cms-band); }
+  }
+  /* Recherche de la FAQ : fonctionne avec le script du thème Hyvä, absent ici. */
+  & .myca-faq-search { display: none; }
+
+  /* Encart contact de la colonne */
+  & .myca-faq-help {
+    padding-top: 1.5rem;
+    border-top: 2px solid var(--myca-text-primary);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    & p { margin-bottom: 0.25rem; }
+    & a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      margin-top: 0.5rem;
+      color: var(--myca-text-primary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
+    & button { margin-top: 0.75rem; }
+  }
+  & .myca-faq-help-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.3;
+    color: var(--myca-text-primary);
+  }
+
+  /* Groupes et questions (accordéons <details>) */
+  & .myca-faq-group + .myca-faq-group { margin-top: 3.5rem; }
+  & .myca-faq-group > h2 { margin-bottom: 0.5rem; }
+  & :is(.myca-faq-item, .myca-rx-faq details) {
+    border-bottom: 1px solid var(--cms-line);
+    & > summary {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 3.5rem;
+      padding-block: 1rem;
+      padding-inline-end: 2.5rem;
+      list-style: none;
+      cursor: pointer;
+      color: var(--myca-text-primary);
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      font-weight: 500;
+      &::-webkit-details-marker { display: none; }
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset-inline-end: 0.25rem;
+        top: 50%;
+        width: 0.875rem;
+        height: 1.5px;
+        background: currentColor;
+        transition: transform var(--motion-base) var(--ease-premium);
+      }
+      &::after { transform: rotate(90deg); }
+    }
+    &[open] > summary::after { transform: rotate(0deg); }
+    & > div { padding-bottom: 1.25rem; padding-inline-end: 2.5rem; }
+  }
+  & .myca-rx-faq > h2 + details { border-top: 1px solid var(--cms-line); }
+  & .myca-faq-group > h2 + .myca-faq-item { border-top: 1px solid var(--cms-line); }
+
+  /* Textes juridiques : introduction, articles séparés par un filet */
+  & .myca-doc-intro {
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--cms-line);
+    & h2 { font-size: clamp(1.5rem, 1.25rem + 0.85vw, 2.125rem); margin-bottom: 0.75rem; }
+  }
+  & :is(.myca-doc-version, .myca-lg-version p) { font-size: 0.8125rem; line-height: 1.5; color: var(--myca-text-muted); }
+  & .myca-doc-article {
+    padding-block: 2rem;
+    border-bottom: 1px solid var(--cms-line);
+    &:last-child { border-bottom: 0; }
+    & h2 { font-size: 1.25rem; line-height: 1.35; margin-bottom: 0.75rem; }
+  }
+  & .myca-doc-action { margin-top: 1.25rem; }
+
+  /* ---- Grilles de contenus (sans cadres : filet supérieur, titre Fraunces, lien en capitales) ---- */
+  & .myca-rx-cards ul {
+    display: grid;
+    gap: 2.5rem 2rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    @media (width >= 48rem) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (width >= 64rem) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  & .myca-rx-cards-4 ul { @media (width >= 80rem) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  & .myca-rx-cards li {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--cms-line);
+    &::before {
+      content: "";
+      display: block;
+      width: 1.5rem;
+      height: 2px;
+      margin-top: calc(-1.25rem - 1.5px);
+      margin-bottom: 1.25rem;
+      background: var(--myca-accent-bg);
+    }
+    & h2 { font-size: 1.25rem; line-height: 1.3; margin-bottom: 0.5rem; }
+    & p { font-size: 0.875rem; line-height: 1.6; }
+    & a {
+      align-self: flex-start;
+      margin-top: auto;
+      padding-top: 0.75rem;
+      color: var(--myca-text-primary);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+      text-decoration-color: var(--color-gray-400, #858d9a);
+      &:hover { text-decoration-color: currentColor; }
+    }
+  }
+  & .myca-pv-title { margin-bottom: 1.75rem; }
+
+  /* Étapes numérotées */
+  & .myca-rx-steps {
+    & > h2 { margin-bottom: 1.75rem; }
+    & ol {
+      display: grid;
+      gap: 2rem;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      counter-reset: cms-step;
+      @media (width >= 48rem) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      @media (width >= 64rem) { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+    }
+    & li {
+      margin: 0;
+      counter-increment: cms-step;
+      &::before {
+        content: counter(cms-step, decimal-leading-zero);
+        display: block;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--cms-line);
+        font-family: var(--font-display);
+        font-size: 2rem;
+        line-height: 1;
+        color: var(--myca-accent-text);
+      }
+      & h3 { font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 600; }
+      & p { font-size: 0.875rem; line-height: 1.6; }
+    }
+  }
+
+  /* FAQ + encart d'aide côte à côte (Retours) */
+  & .myca-rx-duo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
+    @media (width >= 64rem) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 4rem; }
+  }
+
+  /* Encart d'aide : bande marine */
+  & .myca-rx-help {
+    display: grid;
+    background: var(--myca-hero-bg);
+    color: rgb(255 255 255 / 0.75);
+    @media (width >= 64rem) { grid-template-columns: minmax(0, 1fr); }
+    & h2 { color: var(--color-white); }
+  }
+  & .myca-rx-help-visual {
+    height: 3px;
+    background: linear-gradient(to right, var(--color-flag-blue, #1f3a93) 0 33.33%, var(--color-white) 33.33% 66.66%, var(--myca-accent-bg) 66.66%);
+  }
+  & .myca-rx-help-body {
+    padding: 2rem 1.5rem;
+    @media (width >= 48rem) { padding: 2.5rem; }
+    & ul {
+      display: grid;
+      gap: 0;
+      list-style: none;
+      padding: 0;
+      margin: 1.5rem 0 0;
+    }
+    & li { margin: 0; border-top: 1px solid rgb(255 255 255 / 0.15); }
+    & a {
+      display: flex;
+      flex-direction: column;
+      gap: 0.125rem;
+      padding-block: 0.875rem;
+      color: rgb(255 255 255 / 0.65);
+      font-size: 0.8125rem;
+      text-decoration: none;
+      transition: color var(--motion-fast) var(--ease-premium);
+      &:hover { color: var(--color-white); }
+    }
+    & strong {
+      color: var(--color-white);
+      font-size: 0.75rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+  }
+  & .myca-aide-help .myca-rx-help-body ul { @media (width >= 48rem) { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 2rem; } }
+
+  /* Bandeau de liens / réassurance */
+  & .myca-rx-strip {
+    padding: 2rem 1.5rem;
+    background: var(--cms-band);
+    @media (width >= 48rem) { padding: 2.5rem; }
+    & > h2 {
+      font-family: var(--font-sans);
+      font-size: 0.6875rem;
+      line-height: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    & ul {
+      display: grid;
+      gap: 0 2rem;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      @media (width >= 48rem) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      @media (width >= 64rem) { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+    }
+    & li { margin: 0; }
+    & a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 3rem;
+      border-bottom: 1px solid var(--cms-line);
+      color: var(--myca-text-primary);
+      font-size: 0.875rem;
+      text-decoration: none;
+      &::after { content: "→"; color: var(--myca-accent-text); transition: transform var(--motion-base) var(--ease-premium); }
+      &:hover::after { transform: translateX(3px); }
+    }
+  }
+
+  /* Promesse (Nos engagements) */
+  & .myca-en-promise {
+    max-width: 44rem;
+    margin-inline: auto;
+    padding-block: 3rem;
+    border-block: 1px solid var(--cms-line);
+    text-align: center;
+    & h2 { font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem); }
+    & p { font-size: 1rem; }
+  }
+
+  /* Cartes titrées (mentions légales, infos) : sections à filet, sans cadre */
+  & .myca-lg-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 3rem;
+    @media (width >= 64rem) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & section { padding-block: 2rem; border-top: 1px solid var(--cms-line); }
+    & section h2 { font-size: 1.25rem; line-height: 1.35; margin-bottom: 0.75rem; }
+    & dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.125rem 1.5rem; font-size: 0.875rem; }
+    & dl > div { display: contents; }
+    & dt { margin-top: 0.625rem; }
+    & dd { margin: 0; }
+    @media (width >= 48rem) {
+      & dl { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); }
+      & dt { margin-top: 0; padding-block: 0.375rem; }
+      & dd { padding-block: 0.375rem; }
+    }
+  }
+  & .myca-lg-contact {
+    padding: 2rem 1.5rem;
+    background: var(--cms-band);
+    @media (width >= 48rem) { padding: 2.5rem; }
+    & h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+  }
+
+  /* Livraison : deux modes, destinations */
+  & .myca-ship-modes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    @media (width >= 48rem) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+  }
+  & .myca-ship-mode {
+    padding: 1.75rem 1.5rem;
+    background: var(--cms-band);
+    border-top: 2px solid var(--color-gray-300, #d1d5db);
+    &.is-featured { border-top-color: var(--myca-accent-bg); }
+    & h2 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+  }
+  & .myca-ship-badge {
+    display: inline-block;
+    margin-bottom: 0.75rem;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--myca-accent-text);
+  }
+  & .myca-ship-note { font-size: 0.8125rem; line-height: 1.5; color: var(--myca-text-muted); }
+  & .myca-ship-dest > h2 { margin-bottom: 1.25rem; }
+
+  /* Qualité & matières */
+  & .myca-qm-signature {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem 3rem;
+    @media (width >= 48rem) { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); align-items: center; }
+    & > ul { grid-column: 1 / -1; }
+  }
+  & .myca-qm-fabric {
+    aspect-ratio: 4 / 3;
+    background-color: var(--myca-hero-bg);
+    background-image: radial-gradient(rgb(255 255 255 / 0.16) 1.2px, transparent 1.6px);
+    background-size: 9px 9px;
+    & span { display: none; }
+  }
+  & .myca-qm-fabric-name {
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--myca-accent-text);
+  }
+  & .myca-qm-benefits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    list-style: none;
+    padding: 1.25rem 0 0;
+    border-top: 1px solid var(--cms-line);
+    & li { margin: 0; color: var(--myca-text-primary); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+  }
+  & .myca-qm-specs {
+    & > h2 { margin-bottom: 1.5rem; }
+    & ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.75rem 2rem;
+      list-style: none;
+      padding: 0;
+      @media (width >= 64rem) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    & li { margin: 0; padding-top: 1rem; border-top: 1px solid var(--cms-line); }
+    & h3 {
+      font-family: var(--font-sans);
+      font-size: 0.6875rem;
+      line-height: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--myca-text-muted);
+    }
+    & p { color: var(--myca-text-primary); font-size: 0.9375rem; }
+  }
+  & .myca-qm-exigences {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem 4rem;
+    @media (width >= 48rem) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+    & ul { list-style: none; padding: 0; }
+    & li {
+      display: flex;
+      gap: 0.875rem;
+      margin: 0;
+      padding-block: 0.75rem;
+      border-bottom: 1px solid var(--cms-line);
+      color: var(--myca-text-primary);
+      &::before { content: ""; flex: none; width: 0.875rem; height: 2px; margin-top: 0.8em; background: var(--myca-accent-bg); }
+    }
+  }
+  & .myca-qm-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    & img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+    & img:last-child { margin-top: 2.5rem; }
+  }
+
+  /* Passeport du vêtement : vérification et étiquette d'exemple */
+  & .myca-pv-verify {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr);
+    @media (width >= 48rem) { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: stretch; }
+  }
+  & .myca-pv-verify-card { padding: 2rem 1.5rem; background: var(--cms-band); @media (width >= 48rem) { padding: 2.5rem; } }
+  & .myca-pb-verify {
+    margin-top: 1.25rem;
+    & label { display: block; margin-bottom: 0.5rem; font-size: 0.8125rem; font-weight: 600; color: var(--myca-text-primary); }
+    & > div { display: flex; }
+    & input {
+      flex: 1;
+      min-width: 0;
+      height: 3rem;
+      padding-inline: 1rem;
+      border: 1px solid var(--myca-border-strong);
+      border-inline-end: 0;
+      border-radius: 0;
+      background: var(--color-white);
+      color: var(--myca-text-primary);
+      font-size: 1rem;
+      @media (width >= 48rem) { font-size: 0.875rem; }
+    }
+    & button { min-height: 3rem; }
+  }
+  & .myca-pv-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 2rem 1.5rem;
+    border: 1px solid var(--cms-line);
+    & figcaption {
+      font-size: 0.6875rem;
+      line-height: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--myca-text-muted);
+    }
+  }
+  & .myca-pv-label-tag {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.625rem;
+    width: min(100%, 15rem);
+    padding: 1.25rem 1rem;
+    background: var(--myca-hero-bg);
+    color: var(--color-white);
+    text-align: center;
+  }
+  & .myca-pv-label-brand { font-family: var(--font-logo); font-size: 1.25rem; line-height: 1; }
+  & .myca-pv-label-qr {
+    width: 4.5rem;
+    aspect-ratio: 1;
+    background:
+      conic-gradient(var(--color-white) 25%, transparent 0 50%, var(--color-white) 0 75%, transparent 0) 0 0 / 0.75rem 0.75rem;
+    outline: 4px solid var(--color-white);
+    outline-offset: 2px;
+    opacity: 0.9;
+  }
+  & .myca-pv-label-number { font-size: 0.625rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; word-break: break-all; }
+  & .myca-pv-label-hint { font-size: 0.625rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.7; }
+  & .myca-pv-statuses {
+    & > h2 { margin-bottom: 1.25rem; }
+    & ul { display: grid; gap: 0 2rem; list-style: none; padding: 0; @media (width >= 48rem) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    & li { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding-block: 1rem; border-top: 2px solid var(--color-gray-300, #d1d5db); font-size: 0.875rem; }
+    & li.is-certified { border-top-color: var(--color-green-700, #15803d); }
+    & li.is-declared { border-top-color: var(--color-blue-700, #1d4ed8); }
+    & li.is-pending { border-top-color: var(--color-amber-500, #f59e0b); }
+  }
+
+  /* Aide : liens utiles */
+  & .myca-aide-links ul { list-style: none; }
+}
+
+/* Textes juridiques : sans visuel décoratif dans la bannière, lecture prioritaire. */
+.cms-legal .myca-rx-hero {
+  grid-template-columns: minmax(0, 1fr);
+  & figure { display: none; }
+}
+.cms-legal .myca-lg-cards { grid-template-columns: minmax(0, 1fr); max-width: var(--cms-measure); }
+.cms-legal :is(.myca-lg-version, .myca-lg-contact) { max-width: var(--cms-measure); }
+
+/* --- Connexion, création de compte, mot de passe (site public) -------------------
+ * Les briques de formulaire (form-ui) sont partagées avec les espaces client et partenaire : on ne les retouche
+ * qu'ici, sous .myca-auth (champs de 48 px à angles vifs).
+ */
+.myca-auth input:not([type="checkbox"], [type="radio"], [type="hidden"]) {
+  min-height: 3rem;
+  border-radius: 0;
+}
+
+/*
+ * Garde-fou mobile : aucun bloc de la boutique ne peut élargir la page (rangées à défilement, décors en position
+ * absolue…). overflow-x: clip ne crée pas de conteneur de défilement, les éléments sticky continuent de fonctionner.
+ */
+.myca-shop > main {
+  overflow-x: clip;
 }

@@ -14,9 +14,9 @@ async function Form({ searchParams }: PageProps<"/customer/account/createPasswor
   const token = first(sp.token);
   if (!token) {
     return (
-      <p className="rounded-xl border border-line p-6 text-center">
+      <p className="bg-surface-subtle p-6 text-center">
         Ce lien est incomplet.{" "}
-        <Link href="/customer/account/forgotpassword" className="font-semibold text-accent-text underline">
+        <Link href="/customer/account/forgotpassword" className="font-semibold text-fg underline underline-offset-4 hover:text-accent-text">
           Demander un nouveau lien
         </Link>
       </p>
@@ -27,10 +27,10 @@ async function Form({ searchParams }: PageProps<"/customer/account/createPasswor
 
 export default function CreatePasswordPage(props: PageProps<"/customer/account/createPassword">) {
   return (
-    <div className="container-site pb-16">
+    <div className="myca-auth container-site pb-16 md:pb-24">
       <AuthHeading title="Nouveau mot de passe" text="Choisissez un mot de passe sûr, que vous n’utilisez pas ailleurs." />
       <div className="mx-auto max-w-[480px]">
-        <Suspense fallback={<div className="min-h-[380px] animate-pulse rounded-xl bg-surface-subtle" />}>
+        <Suspense fallback={<div className="min-h-[380px] animate-pulse bg-surface-subtle" />}>
           <Form {...props} />
         </Suspense>
       </div>

@@ -9,7 +9,9 @@ import {
 } from "@/lib/catalog";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { ProductGrid } from "@/components/catalog/product-card";
-import { Icon, type IconName } from "@/components/icon";
+import { SectionHeading } from "@/components/home/sections";
+import { Icon } from "@/components/icon";
+import { REASSURANCE } from "@/lib/site";
 import { Gallery } from "./gallery";
 import { Purchase } from "./purchase";
 import { Tabs, type Tab } from "./tabs";
@@ -40,12 +42,8 @@ const SPECS: [string, string][] = [
   ["myca_finishes", "Finitions"],
 ];
 
-const PERKS: [IconName, string, string][] = [
-  ["truck", "Point relais offert", "dès 100 € TTC*"],
-  ["rotate-ccw", "Rétractation", "14 jours"],
-  ["lock", "Paiement", "sécurisé"],
-  ["badge-check", "Qualité", "premium"],
-];
+/* Réassurance (textes de lib/site.ts) ; le passeport a sa propre mention juste en dessous. */
+const PERKS = REASSURANCE.filter((r) => r.icon !== "badge-check");
 
 function Stars({ value }: { value: number }) {
   const full = Math.round(value / 20);
@@ -67,46 +65,50 @@ function MaterialsPanel({ product }: { product: Product }) {
   const legacy = attr(product, "myca_materials");
 
   if (!fabric && !specs.length && !care.length) {
-    return <div className="prose-myca max-w-2xl" dangerouslySetInnerHTML={{ __html: legacy }} />;
+    return <div className="prose-myca" dangerouslySetInnerHTML={{ __html: legacy }} />;
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <section className="rounded-lg border border-line p-5">
-        <h3 className="text-lg font-semibold">Matières & qualité</h3>
-        {fabric && <p className="mt-3 font-semibold">{fabric}</p>}
-        {fabricText && <p className="mt-1.5 text-sm leading-6 text-fg-secondary">{fabricText}</p>}
+    <div className="flex flex-col gap-7">
+      <section>
+        <h3 className="type-overline text-fg-muted">Matières & qualité</h3>
+        {fabric && <p className="mt-3 font-display text-lg leading-6">{fabric}</p>}
+        {fabricText && <p className="type-body mt-2 text-fg-secondary">{fabricText}</p>}
         {specs.length > 0 && (
-          <dl className="mt-4 grid grid-cols-2 gap-3">
+          <dl className="mt-4 border-t border-line">
             {specs.map(([label, value]) => (
-              <div key={label} className="rounded-md bg-surface-subtle p-3">
-                <dt className="text-xs text-fg-muted">{label}</dt>
-                <dd className="text-sm font-semibold">{value.replace(" %", " %")}</dd>
+              <div key={label} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 text-sm">
+                <dt className="text-fg-muted">{label}</dt>
+                <dd className="text-end font-medium">{value}</dd>
               </div>
             ))}
           </dl>
         )}
       </section>
-      <section className="rounded-lg border border-line p-5">
-        <h3 className="text-lg font-semibold">Entretien – conseils de lavage</h3>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {care.map((code) => (
-            <li key={code} className="flex items-center gap-3 text-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/svg/care-${code}.svg`} alt="" width={32} height={32} className="size-8 shrink-0" />
-              {CARE[code]}
-            </li>
-          ))}
-        </ul>
-        {tips.length > 0 && (
-          <div className="mt-4 rounded-md bg-gold-100 p-4">
-            <h4 className="text-sm font-semibold">Nos conseils MYCA</h4>
-            <ul className="mt-1.5 list-disc ps-5 text-sm leading-6 text-fg-secondary">
-              {tips.map((t) => <li key={t}>{t}</li>)}
+      {(care.length > 0 || tips.length > 0) && (
+        <section>
+          <h3 className="type-overline text-fg-muted">Entretien – conseils de lavage</h3>
+          {care.length > 0 && (
+            <ul className="mt-3 grid gap-2.5">
+              {care.map((code) => (
+                <li key={code} className="flex items-center gap-3 text-sm text-fg-secondary">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/svg/care-${code}.svg`} alt="" width={28} height={28} className="size-7 shrink-0" />
+                  {CARE[code]}
+                </li>
+              ))}
             </ul>
-          </div>
-        )}
-      </section>
+          )}
+          {tips.length > 0 && (
+            <div className="mt-5 border-s-2 border-gold-500 bg-gold-100/50 px-4 py-3.5">
+              <h4 className="text-sm font-semibold">Nos conseils MYCA</h4>
+              <ul className="mt-1.5 list-disc ps-5 text-sm leading-6 text-fg-secondary">
+                {tips.map((t) => <li key={t}>{t}</li>)}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
@@ -116,6 +118,7 @@ export async function ProductView({ product }: { product: Product }) {
   const collection = product.myca_collection ? collections[String(product.myca_collection)] : undefined;
   const { final_price, regular_price } = product.price_range.minimum_price;
   const onSale = final_price.value < regular_price.value;
+  const discount = onSale && regular_price.value > 0 ? Math.round((1 - final_price.value / regular_price.value) * 100) : 0;
   const tagline = attr(product, "myca_tagline");
 
   const category = [...product.categories].sort((a, b) => (b.breadcrumbs?.length ?? 0) - (a.breadcrumbs?.length ?? 0))[0];
@@ -136,25 +139,11 @@ export async function ProductView({ product }: { product: Product }) {
       id: "description",
       label: "Description",
       content: (
-        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <div>
-            <h2 className="text-xl font-semibold">
-              {collection ? `Le ${product.name} – Collection ${collection}` : product.name}
-            </h2>
-            <div className="prose-myca mt-2" dangerouslySetInnerHTML={{ __html: product.description?.html ?? "" }} />
-          </div>
-          <Link href="/passeport-du-vetement" className="group flex items-center gap-4 self-start rounded-lg border-2 border-gold-500 bg-gold-100/40 p-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-gold-700 text-white">
-              <Icon name="badge-check" size={26} />
-            </span>
-            <span className="flex-1">
-              <span className="block font-display text-lg leading-6 font-semibold text-navy-900">Passeport du vêtement</span>
-              <span className="block text-sm text-fg-secondary">& certificat d’authenticité</span>
-            </span>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gold-700 text-white">
-              <Icon name="chevron-right" size={16} />
-            </span>
-          </Link>
+        <div>
+          <h2 className="font-display text-xl leading-7">
+            {collection ? `Le ${product.name} – Collection ${collection}` : product.name}
+          </h2>
+          <div className="prose-myca mt-3" dangerouslySetInnerHTML={{ __html: product.description?.html ?? "" }} />
         </div>
       ),
     },
@@ -162,13 +151,13 @@ export async function ProductView({ product }: { product: Product }) {
       id: "passport",
       label: "Passeport & certificat",
       content: (
-        <div className="max-w-2xl text-[15px] leading-6 text-fg-secondary">
+        <div className="type-body text-fg-secondary">
           <p>
             Chaque pièce MYCA est accompagnée d’un passeport numérique, consultable par QR code : origine, contrôles qualité et
             certificat d’authenticité.
           </p>
-          <Link href="/passeport-du-vetement" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent-text hover:underline">
-            Découvrir le passeport du vêtement <Icon name="arrow-right" size={14} />
+          <Link href="/passeport-du-vetement" className="btn-link mt-3 text-fg">
+            <span>Découvrir le passeport du vêtement</span> <Icon name="arrow-right" size={14} />
           </Link>
         </div>
       ),
@@ -191,66 +180,102 @@ export async function ProductView({ product }: { product: Product }) {
     },
   };
 
+  const related = product.related_products ?? [];
+
   return (
-    <div className="container-site pb-28 lg:pb-14">
+    <div className="container-site pb-16 lg:pb-24">
       <Breadcrumbs items={crumbs} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
-        <Gallery images={images} name={product.name} />
+      {/* Deux colonnes collantes (lg) : la plus courte reste à l'écran pendant que l'autre défile. */}
+      <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] xl:gap-20">
+        <div className="lg:sticky lg:top-[4.5rem] lg:self-start">
+          <Gallery images={images} name={product.name} />
+        </div>
 
-        <div className="flex flex-col gap-4">
-          {collection && (
-            <p className="w-fit rounded-md bg-brand-red px-3 py-1 text-sm font-semibold text-white">Collection {collection}</p>
-          )}
-          <div>
-            <h1 className="text-[30px] leading-9 font-semibold md:text-[36px] md:leading-[1.15]">{product.name}</h1>
-            {tagline && <p className="mt-1 text-[15px] text-fg-secondary">{tagline}</p>}
-          </div>
-          <div className="flex items-baseline gap-3" role="group" aria-label="Prix">
-            <span className="text-[30px] font-bold text-navy-900 tabular-nums">{formatPrice(final_price)}</span>
-            {onSale && <s className="text-lg text-fg-muted">{formatPrice(regular_price)}</s>}
+        <div className="flex flex-col lg:sticky lg:top-[4.5rem] lg:self-start lg:pt-2">
+          {collection && <p className="type-overline text-accent-text">Collection {collection}</p>}
+          <h1 className="type-display-m mt-3">{product.name}</h1>
+          {tagline && <p className="type-body mt-2 text-fg-secondary">{tagline}</p>}
+          <p className="mt-2 text-xs tracking-wide text-fg-muted">Réf. {product.sku}</p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2" role="group" aria-label="Prix">
+            <span className={`text-2xl font-semibold tabular-nums ${onSale ? "text-accent-text" : "text-fg"}`}>{formatPrice(final_price)}</span>
+            {onSale && (
+              <>
+                <s className="text-base text-fg-muted tabular-nums">
+                  <span className="sr-only">Prix initial : </span>
+                  {formatPrice(regular_price)}
+                </s>
+                {discount > 0 && (
+                  <span className="bg-red-600 px-1.5 py-1 text-[11px] leading-none font-semibold tracking-[0.12em] text-white">
+                    {"\u2212"}{discount}{"\u202F"}%
+                  </span>
+                )}
+              </>
+            )}
           </div>
           {product.review_count > 0 && (
-            <a href="#avis" className="flex items-center gap-2 text-sm">
+            <a href="#avis" className="mt-3 flex items-center gap-2 text-sm">
               <Stars value={product.rating_summary} />
-              <span className="underline">{product.review_count} avis</span>
+              <span className="underline underline-offset-4">{product.review_count} avis</span>
             </a>
           )}
           {product.short_description?.html && (
-            <div className="border-b border-line pb-4 text-[15px] leading-6 text-fg-secondary" dangerouslySetInnerHTML={{ __html: product.short_description.html }} />
+            <div className="type-body mt-5 text-fg-secondary [&_p]:mb-0" dangerouslySetInnerHTML={{ __html: product.short_description.html }} />
           )}
 
-          <Purchase
-            sku={product.sku}
-            inStock={product.stock_status === "IN_STOCK"}
-            options={product.configurable_options}
-            variants={product.variants}
-          />
+          <div className="mt-7 border-t border-line pt-7">
+            <Purchase
+              sku={product.sku}
+              inStock={product.stock_status === "IN_STOCK"}
+              options={product.configurable_options}
+              variants={product.variants}
+              name={product.name}
+              image={images[0]?.url ?? product.small_image?.url}
+              price={formatPrice(final_price)}
+              regularPrice={onSale ? formatPrice(regular_price) : undefined}
+            />
+          </div>
 
-          <ul className="grid grid-cols-4 divide-x divide-line rounded-lg border border-line bg-surface-subtle py-3" aria-label="Nos engagements">
-            {PERKS.map(([icon, title, text]) => (
-              <li key={title} className="flex flex-col items-center gap-1 px-1 text-center">
-                <Icon name={icon} size={22} className="text-gold-700" />
-                <span className="text-xs font-semibold">{title}</span>
-                <span className="text-[11px] text-fg-muted">{text}</span>
+          <ul className="mt-7 grid gap-3" aria-label="Nos engagements">
+            {PERKS.map(({ icon, title, text }) => (
+              <li key={title} className="flex items-center gap-3 text-[13px] leading-5">
+                <Icon name={icon} size={18} className="shrink-0 text-navy-900" />
+                <span>
+                  <span className="font-semibold">{title}</span>
+                  <span className="text-fg-muted"> · {text}</span>
+                </span>
               </li>
             ))}
           </ul>
+
+          <Link
+            href="/passeport-du-vetement"
+            className="group mt-6 flex items-center gap-4 border border-gold-500/60 bg-gold-100/40 px-4 py-3.5 transition-colors duration-200 hover:border-gold-700"
+          >
+            <Icon name="badge-check" size={24} className="shrink-0 text-gold-700" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-base leading-5 text-navy-900">Passeport du vêtement</span>
+              <span className="block text-xs text-fg-secondary">& certificat d’authenticité</span>
+            </span>
+            <Icon name="arrow-right" size={16} className="shrink-0 text-gold-700 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </Link>
+
+          <section className="mt-9" aria-label="Informations produit">
+            <Tabs tabs={tabs} />
+          </section>
         </div>
       </div>
 
-      <section className="mt-10" aria-label="Informations produit">
-        <Tabs tabs={tabs} />
-      </section>
-
-      <section id="avis" className="mt-10 scroll-mt-20">
-        <h2 className="text-[26px] leading-8 font-semibold">Avis clients</h2>
+      <section id="avis" className="section-y-sm mt-12 scroll-mt-24 border-t border-line lg:mt-20" aria-labelledby="avis-title">
+        <p className="type-overline mb-3 text-accent-text">Ils l’ont porté</p>
+        <h2 id="avis-title" className="type-display-l">Avis clients</h2>
         {product.reviews.items.length === 0 ? (
-          <p className="mt-2 text-sm text-fg-secondary">Aucun avis pour le moment.</p>
+          <p className="type-body mt-4 text-fg-secondary">Aucun avis pour le moment.</p>
         ) : (
-          <ul className="mt-4 grid gap-3 md:grid-cols-2">
+          <ul className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2">
             {product.reviews.items.map((r) => (
-              <li key={`${r.nickname}-${r.created_at}`} className="rounded-lg border border-line p-4">
+              <li key={`${r.nickname}-${r.created_at}`} className="border-t border-line pt-5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold">{r.summary}</p>
                   <Stars value={r.average_rating} />
@@ -258,17 +283,17 @@ export async function ProductView({ product }: { product: Product }) {
                 <p className="mt-1 text-xs text-fg-muted">
                   {r.nickname} · {new Date(r.created_at.replace(" ", "T")).toLocaleDateString("fr-FR")}
                 </p>
-                <p className="mt-2 text-sm leading-6 text-fg-secondary">{r.text}</p>
+                <p className="mt-3 text-sm leading-6 text-fg-secondary">{r.text}</p>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      {(product.related_products?.length ?? 0) > 0 && (
-        <section className="mt-12">
-          <h2 className="mb-4 text-[26px] leading-8 font-semibold">Vous aimerez aussi</h2>
-          <ProductGrid products={product.related_products!.slice(0, 4)} collections={collections} />
+      {related.length > 0 && (
+        <section className="border-t border-line pt-12 lg:pt-16" aria-labelledby="related-title">
+          <SectionHeading id="related-title" overline="La sélection MYCA" title="Vous aimerez aussi" />
+          <ProductGrid products={related.slice(0, 4)} collections={collections} />
         </section>
       )}
 

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Créer un compte", robots: { index: 
 
 export default function RegisterPage() {
   return (
-    <div className="container-site pb-16">
+    <div className="myca-auth container-site pb-16 md:pb-24">
       <AuthHeading title="Créer mon compte" text="Suivez vos commandes, retrouvez vos passeports et commandez plus vite." />
       <div className="mx-auto max-w-[560px]">
         <RegisterForm />

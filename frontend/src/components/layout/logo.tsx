@@ -1,18 +1,35 @@
 import Link from "next/link";
 
-/** Logotype MYCA (même construction que le thème Hyvä : M, carré rouge, MYCA® et signature). */
-export function Logo({ className = "" }: { className?: string }) {
+const SIZES = {
+  md: { m: "text-[32px] leading-8", square: "h-5 w-[22px]", word: "text-2xl leading-6", tag: "text-[7px] leading-[9px]" },
+  sm: { m: "text-[22px] leading-6", square: "h-3.5 w-[15px]", word: "text-[17px] leading-[18px]", tag: "text-[5px] leading-[7px]" },
+} as const;
+
+/**
+ * Logotype MYCA (même construction que le thème Hyvä : M, carré rouge, MYCA® et signature).
+ * tone « light » (défaut) sur fond sombre, « dark » sur fond clair ; size « sm » pour l'en-tête compact.
+ */
+export function Logo({
+  className = "",
+  tone = "light",
+  size = "md",
+}: {
+  className?: string;
+  tone?: "light" | "dark";
+  size?: keyof typeof SIZES;
+}) {
+  const s = SIZES[size];
   return (
     <Link
       href="/"
-      className={`inline-flex shrink-0 items-center gap-1.5 p-1 text-white ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 p-1 ${tone === "dark" ? "text-navy-900" : "text-white"} ${className}`}
       aria-label="MYCA, retour à l’accueil"
     >
-      <span className="text-[32px] leading-8 font-black" aria-hidden="true">M</span>
-      <span className="h-5 w-[22px] rounded-[2px] bg-brand-red" aria-hidden="true" />
+      <span className={`${s.m} font-black`} aria-hidden="true">M</span>
+      <span className={`${s.square} rounded-[2px] bg-brand-red`} aria-hidden="true" />
       <span className="flex flex-col whitespace-nowrap" aria-hidden="true">
-        <span className="font-logo text-2xl leading-6 font-bold">MYCA®</span>
-        <span className="text-[7px] leading-[9px] font-semibold tracking-[0.28em]">L’ÉLÉGANCE SPORTIVE</span>
+        <span className={`font-logo ${s.word} font-bold`}>MYCA®</span>
+        <span className={`${s.tag} font-semibold tracking-[0.28em]`}>L’ÉLÉGANCE SPORTIVE</span>
       </span>
     </Link>
   );

@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { Icon } from "@/components/icon";
 
 export type Crumb = { label: string; href?: string };
 
 /** Fil d'Ariane (avec données structurées BreadcrumbList). */
-export function Breadcrumbs({ items }: { items: Crumb[] }) {
+export function Breadcrumbs({ items, className = "" }: { items: Crumb[]; className?: string }) {
   const all: Crumb[] = [{ label: "Accueil", href: "/" }, ...items];
   const jsonLd = {
     "@context": "https://schema.org",
@@ -18,20 +17,15 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
   };
 
   return (
-    <nav aria-label="Fil d’Ariane" className="py-3 text-[13px] text-fg-secondary">
-      <ol className="flex flex-wrap items-center gap-1.5">
-        <li>
-          <Link href="/" aria-label="Accueil" className="inline-flex items-center hover:text-fg">
-            <Icon name="home" size={15} />
-          </Link>
-        </li>
+    <nav aria-label="Fil d’Ariane" className={`py-4 text-xs leading-5 text-fg-muted ${className}`}>
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {all.map((c, i) => (
-          <li key={`${c.label}-${i}`} className="flex items-center gap-1.5">
-            <Icon name="chevron-right" size={13} className="text-fg-muted" />
+          <li key={`${c.label}-${i}`} className="flex min-w-0 items-center gap-2">
+            {i > 0 && <span aria-hidden="true" className="text-line-strong">/</span>}
             {c.href && i < all.length - 1 ? (
-              <Link href={c.href} className="hover:text-fg hover:underline">{c.label}</Link>
+              <Link href={c.href} className="transition-colors duration-200 hover:text-fg">{c.label}</Link>
             ) : (
-              <span aria-current={i === all.length - 1 ? "page" : undefined} className="font-medium text-fg">{c.label}</span>
+              <span aria-current={i === all.length - 1 ? "page" : undefined} className="truncate text-fg-secondary">{c.label}</span>
             )}
           </li>
         ))}

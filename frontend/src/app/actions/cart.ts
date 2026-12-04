@@ -143,3 +143,90 @@ export async function restoreCart(
     return { ok: false, error: "Le panier n’a pas pu être restauré." };
   }
 }
+
+/* ------------------------------------------------------------------ Panier latéral (survol de l'icône panier) */
+
+export type MiniCartLine = {
+  uid: string;
+  name: string;
+  href: string | null;
+  image: string | null;
+  options: string;
+  quantity: number;
+  rowTotal: { value: number; currency: string };
+};
+
+export type MiniCart = {
+  quantity: number;
+  lines: MiniCartLine[];
+  subtotal: { value: number; currency: string } | null;
+  freeRelay: { remaining: number; reached: boolean; percent: number } | null;
+};
+
+const MINI_CART_FIELDS = /* GraphQL */ `
+  total_quantity
+  items {
+    uid quantity
+    product { name url_key thumbnail { url } }
+    prices { row_total_including_tax { value currency } }
+    ... on ConfigurableCartItem { configurable_options { value_label } configured_variant { thumbnail { url } } }
+  }
+  prices { subtotal_including_tax { value currency } }
+  myca_free_relay { remaining reached percent }
+`;
+
+type MiniCartData = {
+  total_quantity: number;
+  items: {
+    uid: string;
+    quantity: number;
+    product: { name: string; url_key: string | null; thumbnail: { url: string } | null };
+    prices: { row_total_including_tax: { value: number; currency: string } };
+    configurable_options?: { value_label: string }[];
+    configured_variant?: { thumbnail: { url: string } | null };
+  }[];
+  prices: { subtotal_including_tax: { value: number; currency: string } };
+  myca_free_relay: { remaining: number; reached: boolean; percent: number } | null;
+};
+
+const realImage = (url?: string | null) => (url && !url.includes("/placeholder/") ? url : null);
+
+/** Résumé léger du panier courant (sans le créer) pour le panier latéral de l'en-tête. */
+export async function getMiniCart(): Promise<MiniCart> {
+  const empty: MiniCart = { quantity: 0, lines: [], subtotal: null, freeRelay: null };
+  const cart = await currentCart();
+  if (!cart) return empty;
+  try {
+    const query = cart.token
+      ? `{ customerCart { ${MINI_CART_FIELDS} } }`
+      : `query ($id: String!) { cart(cart_id: $id) { ${MINI_CART_FIELDS} } }`;
+    const data = await gql<{ customerCart?: MiniCartData; cart?: MiniCartData | null }>(query, {
+      variables: cart.token ? undefined : { id: cart.cartId },
+      token: cart.token,
+      strict: true,
+    });
+    const c = data.customerCart ?? data.cart;
+    if (!c) return empty;
+    return {
+      quantity: c.total_quantity,
+      subtotal: c.prices.subtotal_including_tax,
+      freeRelay: c.myca_free_relay,
+      lines: c.items.map((i) => ({
+        uid: i.uid,
+        name: i.product.name,
+        href: i.product.url_key ? `/${i.product.url_key}` : null,
+        // Photo de la variante si elle existe ; sinon la photo du produit seulement s'il n'a pas d'options
+        // (elle pourrait montrer une autre couleur que celle choisie).
+        image:
+          realImage(i.configured_variant?.thumbnail?.url) ??
+          (i.configurable_options?.length ? null : realImage(i.product.thumbnail?.url)),
+        options: (i.configurable_options ?? []).map((o) => o.value_label).join(" · "),
+        quantity: i.quantity,
+        rowTotal: i.prices.row_total_including_tax,
+      })),
+    };
+  } catch (e) {
+    if (e instanceof MagentoError) return empty;
+    throw e;
+  }
+}

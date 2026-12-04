@@ -35,10 +35,11 @@ function CartSkeleton() {
 
 function EmptyCart() {
   return (
-    <section className={`${card} mx-auto flex max-w-xl flex-col items-center gap-3 p-8 text-center`}>
-      <h1 className="font-display text-xl leading-7 font-semibold text-fg md:text-2xl md:leading-[30px]">Votre panier est vide</h1>
-      <p className="text-sm leading-5 text-fg-secondary">Découvrez nos capsules et la ligne MYCA Signature.</p>
-      <Link href="/collections" className={btnPrimary}>
+    <section className="flex flex-col items-center border-y border-line px-6 py-16 text-center md:my-6 md:py-24">
+      <span className="font-logo text-5xl leading-none text-navy-900/15" aria-hidden="true">M</span>
+      <h1 className="type-display-m mt-5 max-w-lg text-fg">Votre panier est vide</h1>
+      <p className="type-body mt-3 max-w-md text-fg-secondary">Découvrez nos capsules et la ligne MYCA Signature.</p>
+      <Link href="/collections" className="btn btn-primary mt-8">
         Voir les collections
       </Link>
     </section>
@@ -55,10 +56,9 @@ async function CartContent({ searchParams }: Pick<PageProps<"/checkout/cart">, "
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 pb-20 md:pb-0 lg:grid-cols-[minmax(0,1fr)_332px] lg:items-start">
       <section className={`${card} p-4`} aria-labelledby="myca-cart-title">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <Icon name="cart" size={18} className="text-fg" />
-          <h1 id="myca-cart-title" className={cardTitle}>
+          <h1 id="myca-cart-title" className="flex items-baseline gap-2 font-display text-2xl leading-8 font-medium text-fg">
             Mon panier
-            <span className="text-xs leading-4 font-normal text-fg-secondary">
+            <span className="font-sans text-xs leading-4 font-normal text-fg-secondary">
               ({n} article{n > 1 ? "s" : ""})
             </span>
           </h1>

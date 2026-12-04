@@ -51,7 +51,7 @@ export async function gql<T>(query: string, { variables, token, strict }: GqlOpt
 }
 
 // Adresse publique configurée dans Magento (web/unsecure/base_url).
-const PUBLIC_ORIGIN = (process.env.MAGENTO_PUBLIC_URL ?? "http://localhost:8088").replace(/\/$/, "");
+export const PUBLIC_ORIGIN = (process.env.MAGENTO_PUBLIC_URL ?? "http://localhost:8088").replace(/\/$/, "");
 
 function relativizeMedia<T>(value: T): T {
   if (typeof value === "string") {

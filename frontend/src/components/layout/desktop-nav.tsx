@@ -9,8 +9,9 @@ import { useUi } from "./ui-store";
 const href = (urlPath: string) => `/${urlPath}`;
 
 /**
- * Menu principal desktop (≥ 1024 px). « Collections » ouvre un méga-menu pleine largeur
- * (types de produits + cartes de collections) ; les autres entrées avec enfants, une liste déroulante.
+ * Rangée de menu desktop (≥ 1024 px), entrées en capitales espacées soulignées en rouge au survol.
+ * « Collections » ouvre un méga-menu pleine largeur (types de produits + visuels des collections, images
+ * Magento) ; les autres entrées avec enfants, une liste déroulante. L'accueil est servi par le logo.
  * Ouverture au survol avec un court délai de fermeture, et au clic sur le chevron (clavier).
  */
 export function DesktopNav({ items, productTypes }: { items: CategoryNode[]; productTypes: CategoryNode[] }) {
@@ -38,43 +39,41 @@ export function DesktopNav({ items, productTypes }: { items: CategoryNode[]; pro
   const isActive = (urlPath: string) => pathname.startsWith(`/${urlPath}`);
 
   return (
-    <nav aria-label="Menu principal" className="hidden lg:block">
-      <ul className="flex flex-wrap items-center gap-x-7">
-        <li>
-          <Link
-            href="/"
-            aria-current={pathname === "/" ? "page" : undefined}
-            className="block border-b-2 border-transparent py-1 text-[13px] leading-[18px] font-semibold text-white hover:border-accent aria-[current=page]:border-accent"
-          >
-            Accueil
-          </Link>
-        </li>
+    <nav aria-label="Menu principal" className="hidden h-full lg:block">
+      <ul className="flex h-full items-stretch gap-x-8 xl:gap-x-11">
         {items.map((item) => {
           const children = (item.children ?? []).filter((c) => c.include_in_menu);
           const isMega = item.url_path === "collections" && children.length > 0;
           const expanded = open === item.uid;
+          const current = isActive(item.url_path);
           return (
             <li
               key={item.uid}
-              className={`${isMega ? "static" : "relative"} border-b-2 ${
-                isActive(item.url_path) || expanded ? "border-accent" : "border-transparent"
-              } hover:border-accent`}
+              className={`${isMega ? "static" : "relative"} flex items-center`}
               onMouseEnter={() => children.length && enter(item.uid)}
               onMouseLeave={leave}
             >
-              <span className="flex items-center gap-1 text-[13px] leading-[18px] font-semibold text-white">
-                <Link href={href(item.url_path)} className="block py-1">
+              <span
+                className={`relative flex h-full items-center gap-1 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:bg-brand-red after:transition-transform after:duration-300 after:ease-premium ${
+                  current || expanded ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100"
+                }`}
+              >
+                <Link
+                  href={href(item.url_path)}
+                  aria-current={pathname === href(item.url_path) ? "page" : undefined}
+                  className="type-nav flex h-full items-center whitespace-nowrap text-fg"
+                >
                   {item.name}
                 </Link>
                 {children.length > 0 && (
                   <button
                     type="button"
-                    className="rounded-sm focus-visible:outline-white"
+                    className="-ms-1 -me-4 flex h-full w-11 items-center justify-center text-fg-secondary hover:text-fg"
                     aria-expanded={expanded}
                     aria-controls={`menu-${item.uid}`}
                     onClick={() => setOpen(expanded ? null : item.uid)}
                   >
-                    <Icon name="chevron-down" size={14} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+                    <Icon name="chevron-down" size={14} className={`transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
                     <span className="sr-only">Afficher le sous-menu {item.name}</span>
                   </button>
                 )}
@@ -83,67 +82,65 @@ export function DesktopNav({ items, productTypes }: { items: CategoryNode[]; pro
               {expanded && isMega && (
                 <div
                   id={`menu-${item.uid}`}
-                  className="absolute inset-x-0 top-full z-20 border-t border-line bg-surface text-fg shadow-[0_18px_40px_-12px_rgb(15_27_53/0.25)]"
+                  className="myca-panel-in absolute inset-x-0 top-full z-20 border-b border-line bg-surface text-fg shadow-[0_32px_48px_-32px_rgb(15_27_53/0.4)]"
                 >
-                  <div className="mx-auto max-w-[1320px] px-10 pt-6 pb-9">
-                    <div className="mb-6 flex items-center justify-between">
-                      <Link
-                        href={href(item.url_path)}
-                        className="text-[15px] leading-5 font-semibold underline decoration-1 underline-offset-4 hover:text-accent-text"
-                      >
-                        Voir toutes les collections
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => setOpen(null)}
-                        className="inline-flex items-center gap-2 rounded-md bg-surface-subtle px-3 py-2 text-sm font-semibold hover:bg-line"
-                      >
-                        Fermer <Icon name="x" size={18} />
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-[200px_1fr] gap-8 xl:grid-cols-[240px_1fr] xl:gap-12">
-                      <div>
-                        <p className="mb-3 text-[15px] leading-5 font-semibold">Par produit</p>
-                        <ul className="flex flex-col gap-1">
-                          {productTypes.map((type) => (
-                            <li key={type.uid}>
-                              <Link
-                                href={href(type.url_path)}
-                                className="group flex items-center gap-3 rounded-lg p-1.5 hover:bg-surface-subtle"
-                              >
-                                <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-subtle">
-                                  {type.image && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={type.image} alt="" width={56} height={56} loading="lazy" className="size-full object-contain mix-blend-multiply" />
-                                  )}
-                                </span>
-                                <span className="text-sm leading-5 font-medium group-hover:underline">{type.name}</span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div>
-                        <p className="mb-3 text-[15px] leading-5 font-semibold">Nos collections</p>
-                        <ul className="grid grid-cols-6 gap-3 xl:gap-4">
-                          {children.map((c) => (
-                            <li key={c.uid}>
-                              <Link href={href(c.url_path)} className="group flex flex-col gap-2">
-                                <span className="block aspect-[4/5] overflow-hidden rounded-lg bg-surface-subtle">
-                                  {c.image && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={c.image} alt="" width={200} height={250} loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none" />
-                                  )}
-                                </span>
-                                <span className="text-sm leading-5 font-semibold group-hover:underline">{c.name}</span>
-                                {c.myca_tagline && (
-                                  <span className="hidden text-xs leading-4 text-fg-muted xl:line-clamp-2">{c.myca_tagline}</span>
+                  <div className="mx-auto grid max-w-[1600px] grid-cols-[230px_minmax(0,1fr)] gap-10 px-10 pt-9 pb-11 xl:grid-cols-[270px_minmax(0,1fr)] xl:gap-16">
+                    <div className="flex flex-col">
+                      <p className="type-overline mb-4 text-fg-muted">Par produit</p>
+                      <ul className="flex flex-col">
+                        {productTypes.map((type) => (
+                          <li key={type.uid}>
+                            <Link href={href(type.url_path)} className="group flex items-center gap-4 py-1.5">
+                              <span className="media-frame flex size-12 shrink-0 items-center justify-center">
+                                {type.image && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={type.image} alt="" width={48} height={48} loading="lazy" className="size-full object-contain mix-blend-multiply" />
                                 )}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
+                              </span>
+                              <span className="type-nav text-fg group-hover:text-navy-700">{type.name}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                      <Link href={href(item.url_path)} className="btn-link mt-auto pt-6 text-fg">
+                        <span className="whitespace-nowrap">Voir toutes les collections</span>
+                        <Icon name="arrow-right" size={16} />
+                      </Link>
+                    </div>
+                    <div>
+                      <div className="mb-4 flex items-center justify-between">
+                        <p className="type-overline text-fg-muted">Nos collections</p>
+                        <button
+                          type="button"
+                          onClick={() => setOpen(null)}
+                          className="type-nav -me-2 inline-flex h-11 items-center gap-2 px-2 text-fg-secondary hover:text-fg"
+                        >
+                          Fermer <Icon name="x" size={16} />
+                        </button>
                       </div>
+                      <ul
+                        className="grid gap-5 xl:gap-6"
+                        style={{ gridTemplateColumns: `repeat(${Math.min(children.length, 5)}, minmax(0, 1fr))` }}
+                      >
+                        {children.map((c) => (
+                          <li key={c.uid}>
+                            <Link href={href(c.url_path)} className="group flex flex-col gap-3">
+                              <span className="media-frame block aspect-portrait">
+                                {c.image && (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={c.image} alt="" width={240} height={300} loading="lazy" className="media-cover media-zoom" />
+                                )}
+                              </span>
+                              <span className="flex flex-col gap-1">
+                                <span className="font-display text-lg leading-6 font-medium group-hover:text-navy-700">{c.name}</span>
+                                {c.myca_tagline && (
+                                  <span className="type-small line-clamp-2 text-fg-muted">{c.myca_tagline}</span>
+                                )}
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </div>
                 </div>
@@ -152,11 +149,11 @@ export function DesktopNav({ items, productTypes }: { items: CategoryNode[]; pro
               {expanded && !isMega && (
                 <ul
                   id={`menu-${item.uid}`}
-                  className="absolute top-full left-1/2 z-20 mt-2 min-w-48 -translate-x-1/2 rounded-md border border-line bg-surface py-2 text-fg shadow-card"
+                  className="myca-panel-in absolute top-full left-1/2 z-20 min-w-56 -translate-x-1/2 border border-line bg-surface py-3 text-fg shadow-[0_24px_40px_-24px_rgb(15_27_53/0.4)]"
                 >
                   {children.map((c) => (
                     <li key={c.uid}>
-                      <Link href={href(c.url_path)} className="block px-4 py-2 text-sm hover:bg-surface-subtle">
+                      <Link href={href(c.url_path)} className="type-nav flex min-h-11 items-center px-5 text-fg-secondary hover:bg-surface-subtle hover:text-fg">
                         {c.name}
                       </Link>
                     </li>

@@ -6,13 +6,13 @@ export const metadata: Metadata = { title: "Déconnexion", robots: { index: fals
 
 export default function LogoutSuccessPage() {
   return (
-    <div className="container-site pb-16">
+    <div className="myca-auth container-site pb-16 md:pb-24">
       <AuthHeading title="À bientôt !" text="Vous êtes déconnecté de votre compte MYCA." />
-      <div className="flex flex-wrap justify-center gap-2">
-        <Link href="/" className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent">
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link href="/" className="btn btn-accent">
           Retour à l’accueil
         </Link>
-        <Link href="/customer/account/login" className="inline-flex min-h-11 items-center rounded-md border border-line-strong px-5 text-sm font-semibold">
+        <Link href="/customer/account/login" className="btn btn-outline">
           Se reconnecter
         </Link>
       </div>

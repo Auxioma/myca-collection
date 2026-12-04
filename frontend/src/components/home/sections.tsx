@@ -2,28 +2,36 @@ import Link from "next/link";
 import { categoryHref, type CategoryNode } from "@/lib/catalog";
 import { Icon } from "@/components/icon";
 
+/** Titre de section éditorial : surtitre, titre Fraunces, accroche, lien souligné à droite. */
 export function SectionHeading({
   title,
+  overline,
   subtitle,
   link,
+  id,
+  bare = false,
 }: {
   title: string;
+  overline?: string;
   subtitle?: string;
   link?: [string, string];
+  id?: string;
+  /** Sans marge basse (quand le parent gère l'espacement, ex. carrousel). */
+  bare?: boolean;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3 md:mb-5">
-      <div>
-        <h2 className="text-[26px] leading-8 font-semibold md:text-[32px] md:leading-10">{title}</h2>
-        {subtitle && <p className="mt-1 text-sm text-fg-secondary">{subtitle}</p>}
+    <div className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-3 ${bare ? "min-w-0 flex-1" : "section-head"}`}>
+      <div className="max-w-2xl">
+        {overline && <p className="type-overline mb-3 text-accent-text">{overline}</p>}
+        <h2 id={id} className="type-display-l">
+          {title}
+        </h2>
+        {subtitle && <p className="type-body mt-3 text-fg-secondary">{subtitle}</p>}
       </div>
       {link && (
-        <Link
-          href={link[1]}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-accent px-3.5 text-sm font-semibold text-accent-text hover:bg-red-50"
-        >
-          <Icon name="arrow-right" size={16} />
-          {link[0]}
+        <Link href={link[1]} className="btn-link text-fg">
+          <span>{link[0]}</span>
+          <Icon name="arrow-right" size={14} />
         </Link>
       )}
     </div>
@@ -32,24 +40,53 @@ export function SectionHeading({
 
 const plural = (n: number) => `${n} modèle${n > 1 ? "s" : ""}`;
 
-/** Cartes « Acheter par catégorie » : visuel, nom, nombre de modèles, lien. */
-export function CategoryCards({ categories }: { categories: CategoryNode[] }) {
+/*
+ * Mosaïque (≥ 1024 px) : 1re catégorie en grand à gauche, deux tuiles carrées, puis une tuile large.
+ * En 768–1023 px : grille 2 × 2. En mobile : rangée défilante avec aperçu de la tuile suivante.
+ */
+const MOSAIC = [
+  "lg:col-span-2 lg:row-span-2",
+  "lg:col-span-1 lg:row-span-1",
+  "lg:col-span-1 lg:row-span-1",
+  "lg:col-span-2 lg:row-span-1",
+];
+
+/**
+ * Tuiles « Acheter par catégorie » : visuels produits Magento (packshots sur fond blanc, petite définition)
+ * posés sur un fond neutre (fusion « multiply » qui efface le blanc), titre et « Découvrir » en surimpression.
+ */
+export function CategoryMosaic({ categories }: { categories: CategoryNode[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-      {categories.map((c) => (
-        <li key={c.uid} className="min-w-0">
-          <Link href={categoryHref(c.url_path)} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface hover:shadow-card">
-            <span className="block aspect-[4/3] bg-white">
-              {c.image && (
+    <ul className="myca-scroll-row -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4 lg:grid-rows-[repeat(2,minmax(0,300px))] xl:grid-rows-[repeat(2,minmax(0,330px))]">
+      {categories.map((c, i) => (
+        <li key={c.uid} className={`w-[72%] shrink-0 snap-start sm:w-[46%] md:w-auto ${MOSAIC[i] ?? ""}`}>
+          <Link
+            href={categoryHref(c.url_path)}
+            className="group relative flex aspect-[4/5] h-full w-full flex-col overflow-hidden bg-gray-100 md:aspect-[5/4] lg:aspect-auto"
+          >
+            <span className="absolute inset-0 flex items-center justify-center px-8 pt-6 pb-24 lg:pb-20">
+              {c.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.image} alt="" loading="lazy" className="size-full object-contain p-2" />
+                <img
+                  src={c.image}
+                  alt=""
+                  loading="lazy"
+                  className={`media-zoom max-h-full w-auto max-w-full object-contain mix-blend-multiply ${
+                    i === 0 ? "lg:max-h-[78%]" : "lg:max-h-[92%]"
+                  }`}
+                />
+              ) : (
+                <span className="font-logo text-7xl text-navy-900/10" aria-hidden="true">M</span>
               )}
             </span>
-            <span className="flex flex-col gap-0.5 px-3 pt-2 pb-3">
-              <span className="text-sm font-semibold">{c.name}</span>
-              {c.product_count !== undefined && <span className="text-xs text-fg-muted">{plural(c.product_count)}</span>}
-              <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-accent-text group-hover:underline">
-                Voir les {c.name.toLowerCase()} <Icon name="arrow-right" size={12} />
+            <span className={`relative mt-auto flex flex-col items-start gap-2 p-5 md:p-6 ${i === 0 || i === 3 ? "lg:flex-row lg:items-end lg:justify-between lg:gap-3" : ""}`}>
+              <span className="flex flex-col gap-1">
+                <span className="type-display-m text-fg [overflow-wrap:normal] [hyphens:none] whitespace-nowrap">{c.name}</span>
+                {c.product_count !== undefined && <span className="type-small text-fg-muted">{plural(c.product_count)}</span>}
+              </span>
+              <span className={`btn-link -mb-2 shrink-0 text-fg ${i === 0 || i === 3 ? "lg:mb-0" : ""}`}>
+                <span>Découvrir</span>
+                <Icon name="arrow-right" size={14} className="transition-transform duration-300 group-hover:translate-x-1" />
               </span>
             </span>
           </Link>
@@ -59,25 +96,29 @@ export function CategoryCards({ categories }: { categories: CategoryNode[] }) {
   );
 }
 
-/** Cartes de collections : photo, libellé « Capsule », nom, accroche, « Découvrir ». */
+/** Cartes éditoriales des collections : photo portrait (4/5), « Capsule », nom en Fraunces, accroche, lien. */
 export function CollectionCards({ collections }: { collections: CategoryNode[] }) {
   return (
-    <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0">
+    <ul className="myca-scroll-row -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 xl:gap-8">
       {collections.map((c) => (
-        <li key={c.uid} className="w-[78%] shrink-0 snap-start md:w-auto">
-          <Link href={categoryHref(c.url_path)} className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface hover:shadow-card">
-            <span className="block aspect-[16/10] overflow-hidden bg-surface-subtle">
-              {c.image && (
+        <li key={c.uid} className="w-[80%] shrink-0 snap-start sm:w-[48%] md:w-auto">
+          <Link href={categoryHref(c.url_path)} className="group flex h-full flex-col gap-5">
+            <span className="media-frame block aspect-portrait bg-gray-100">
+              {c.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.image} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />
+                <img src={c.image} alt="" loading="lazy" className="media-cover media-zoom object-[45%_30%]" />
+              ) : (
+                <span className="flex size-full items-center justify-center bg-navy-900 font-logo text-6xl text-white/15" aria-hidden="true">
+                  M
+                </span>
               )}
             </span>
-            <span className="flex flex-col gap-1 px-4 pt-3 pb-4">
-              {c.myca_card_label && <span className="text-[11px] font-semibold tracking-wider text-accent-text uppercase">{c.myca_card_label}</span>}
-              <span className="text-[15px] font-semibold">{c.name}</span>
-              {c.myca_tagline && <span className="text-sm text-fg-secondary">{c.myca_tagline}</span>}
-              <span className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-accent-text group-hover:underline">
-                Découvrir <Icon name="arrow-right" size={14} />
+            <span className="flex flex-col gap-2">
+              {c.myca_card_label && <span className="type-overline text-accent-text">{c.myca_card_label}</span>}
+              <span className="type-display-m">{c.name}</span>
+              {c.myca_tagline && <span className="type-body text-fg-secondary">{c.myca_tagline}</span>}
+              <span className="mt-2 w-fit text-sm font-semibold text-fg">
+                <span className="link-underline">Découvrir</span>
               </span>
             </span>
           </Link>

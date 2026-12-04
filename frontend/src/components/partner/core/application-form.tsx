@@ -6,7 +6,6 @@ import { submitPartnerApplication } from "@/app/actions/partner-core";
 import { FormMessage, SubmitButton } from "@/components/account/form-ui";
 import type { ApplicationForm as Options } from "@/lib/partner-core";
 import { PIcon } from "./icons";
-import { field, fieldLabel } from "./ui";
 
 type Input = { name: string; label: string; required?: boolean; autoComplete: string; type?: string; wide?: boolean; extra?: React.InputHTMLAttributes<HTMLInputElement> };
 
@@ -39,9 +38,13 @@ const GROUPS: { title: string; fields: Input[] }[] = [
   },
 ];
 
-const group = "rounded-lg border border-line bg-surface-subtle/50 p-4 md:p-5";
-const legend = "float-left mb-3 flex w-full items-center gap-2 text-base leading-6 font-semibold text-navy-900";
-const num = "flex size-6 items-center justify-center rounded-full bg-navy-900 text-xs text-white";
+/* Présentation éditoriale du site public : groupes séparés par un filet, champs rectangulaires de 48 px. */
+const group = "border-t border-line pt-6 md:pt-7";
+const legend = "float-left mb-5 flex w-full items-baseline gap-3 font-display text-xl leading-7 text-fg";
+const num = "font-display text-base text-gold-700 italic tabular-nums";
+const field =
+  "block min-h-12 w-full rounded-none border border-line-strong bg-white px-3.5 py-2.5 text-base text-fg transition-colors duration-200 placeholder:text-fg-muted hover:border-fg-secondary focus:border-navy-900 focus:outline-2 focus:outline-offset-0 focus:outline-navy-900/15";
+const fieldLabel = "mb-1.5 block text-[13px] leading-5 font-semibold text-fg";
 
 /** Formulaire de candidature P17 : saisie conservée en cas d'erreur, message de confirmation après envoi. */
 export function ApplicationForm({ options }: { options: Options }) {
@@ -59,7 +62,7 @@ export function ApplicationForm({ options }: { options: Options }) {
 
   return (
     // key : réinitialise les valeurs par défaut après une erreur (saisie réaffichée)
-    <form action={action} className="flex flex-col gap-4" key={JSON.stringify(state?.values ?? {})}>
+    <form action={action} className="flex flex-col gap-7" key={JSON.stringify(state?.values ?? {})}>
       <FormMessage error={state?.error} />
       <div className="hidden" aria-hidden="true">
         <label htmlFor="bp-company-website">Ne pas remplir</label>
@@ -67,8 +70,8 @@ export function ApplicationForm({ options }: { options: Options }) {
       </div>
       {GROUPS.map((g, gi) => (
         <fieldset key={g.title} className={group}>
-          <legend className={legend}><span className={num}>{gi + 1}</span>{g.title}</legend>
-          <div className="clear-both grid gap-3 md:grid-cols-2">
+          <legend className={legend}><span className={num}>0{gi + 1}</span>{g.title}</legend>
+          <div className="clear-both grid gap-4 md:grid-cols-2">
             {g.fields.map((f) => (
               <div key={f.name} className={f.wide ? "md:col-span-2" : ""}>
                 <label htmlFor={`bp-${f.name}`} className={fieldLabel}>{f.label}{f.required ? " *" : ""}</label>
@@ -95,8 +98,8 @@ export function ApplicationForm({ options }: { options: Options }) {
         </fieldset>
       ))}
       <fieldset className={group}>
-        <legend className={legend}><span className={num}>4</span>Votre projet</legend>
-        <div className="clear-both grid gap-3 md:grid-cols-2">
+        <legend className={legend}><span className={num}>04</span>Votre projet</legend>
+        <div className="clear-both grid gap-4 md:grid-cols-2">
           <div>
             <label htmlFor="bp-sales-mode" className={fieldLabel}>Mode souhaité *</label>
             <select id="bp-sales-mode" name="sales_mode" className={field} required defaultValue={v("sales_mode")}>
@@ -117,26 +120,28 @@ export function ApplicationForm({ options }: { options: Options }) {
           </div>
         </div>
       </fieldset>
-      <label className="flex min-h-11 items-start gap-2 text-[13px] leading-[18px] text-fg">
-        <input type="checkbox" name="terms" value="1" required className="mt-0.5 size-4 shrink-0 rounded-sm accent-accent" />
-        <span>
-          J’accepte les{" "}
-          {options.terms_url ? (
-            <a href={options.terms_url} target="_blank" rel="noopener" className="underline hover:text-accent">conditions de vente professionnelles (B2B)</a>
-          ) : (
-            "conditions de vente professionnelles (B2B)"
-          )}{" "}
-          *
-        </span>
-      </label>
-      <label className="flex min-h-11 items-start gap-2 text-[13px] leading-[18px] text-fg">
-        <input type="checkbox" name="contact_consent" value="1" required className="mt-0.5 size-4 shrink-0 rounded-sm accent-accent" />
-        <span>J’accepte d’être recontacté par l’équipe MYCA *</span>
-      </label>
-      <SubmitButton pendingLabel="Envoi…" className="mt-1 min-h-12 self-stretch px-8 text-base sm:self-start">
+      <div className="flex flex-col gap-1 border-t border-line pt-5">
+        <label className="flex min-h-11 items-start gap-3 text-[13px] leading-[18px] text-fg">
+          <input type="checkbox" name="terms" value="1" required className="mt-0.5 size-4 shrink-0 rounded-sm accent-accent" />
+          <span>
+            J’accepte les{" "}
+            {options.terms_url ? (
+              <a href={options.terms_url} target="_blank" rel="noopener" className="underline hover:text-accent">conditions de vente professionnelles (B2B)</a>
+            ) : (
+              "conditions de vente professionnelles (B2B)"
+            )}{" "}
+            *
+          </span>
+        </label>
+        <label className="flex min-h-11 items-start gap-3 text-[13px] leading-[18px] text-fg">
+          <input type="checkbox" name="contact_consent" value="1" required className="mt-0.5 size-4 shrink-0 rounded-sm accent-accent" />
+          <span>J’accepte d’être recontacté par l’équipe MYCA *</span>
+        </label>
+      </div>
+      <SubmitButton pendingLabel="Envoi…" className="-mt-2 min-h-12! self-stretch rounded-none! px-8! text-xs! tracking-[0.14em] uppercase sm:self-start">
         <PIcon name="send" size={16} />Envoyer ma candidature
       </SubmitButton>
-      <p className="text-xs leading-4 text-fg-secondary">
+      <p className="-mt-3 text-xs leading-4 text-fg-secondary">
         Chaque candidature est vérifiée (identifiants, activité) avant activation du compte par l’administration MYCA.
       </p>
     </form>

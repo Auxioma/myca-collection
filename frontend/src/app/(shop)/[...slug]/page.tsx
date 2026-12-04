@@ -59,9 +59,11 @@ async function Resolved({ params, searchParams }: Props) {
 
 function PageSkeleton() {
   return (
-    <div className="container-site py-6" aria-busy="true">
-      <div className="mb-5 h-40 animate-pulse rounded-xl bg-surface-subtle md:h-56" />
-      <ProductGridSkeleton />
+    <div aria-busy="true">
+      <div className="h-48 animate-pulse border-b border-line bg-surface-subtle md:h-72" />
+      <div className="container-site py-10">
+        <ProductGridSkeleton />
+      </div>
     </div>
   );
 }
